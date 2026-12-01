@@ -154,6 +154,15 @@ input.search:focus{border-color:var(--pink)}
   <div class="muted" id="bagInfo"></div>
   <div class="list" id="bagList"></div>
 </div>
+<div class="sheet" id="dailySheet">
+  <button class="x" data-close>✕</button>
+  <h2 id="dTitle">🎁 Daily reward</h2>
+  <div class="muted" id="dSub"></div>
+  <div id="dDays" style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:10px 0"></div>
+  <div class="muted" id="dNext" style="margin-bottom:8px"></div>
+  <div id="dNewWrap" style="display:none"><h2 id="dNewT" style="font-size:18px;margin-top:4px">🆕 New stores</h2><div class="list" id="dNew"></div></div>
+  <button class="btn pink" id="dOk" style="margin-top:10px;width:100%">▶️ Play</button>
+</div>
 <div class="sheet" id="setSheet">
   <button class="x" data-close>✕</button>
   <h2 id="setTitle">⚙️ Settings</h2>
@@ -1203,7 +1212,7 @@ function toggleDrive() {
 
 /* ================= UI ================= */
 let toastT; function toast(t) { const el = $('toast'); el.textContent = t; el.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(() => el.style.opacity = 0, 2200); }
-const sheets = ['searchSheet', 'card', 'placesSheet', 'lucky', 'bagSheet', 'jobsSheet', 'lookSheet', 'homeSheet', 'setSheet'];
+const sheets = ['searchSheet', 'card', 'placesSheet', 'lucky', 'bagSheet', 'jobsSheet', 'lookSheet', 'homeSheet', 'setSheet', 'dailySheet'];
 function openSheet(id) { sheets.forEach(s => $(s).classList.toggle('open', s === id)); }
 function closeSheets() { sheets.forEach(s => $(s).classList.remove('open')); }
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeSheets);
@@ -2680,7 +2689,53 @@ async function boot() {
   requestAnimationFrame(loop);
   toast('👋 ' + CONFIG.mallName + ' — welcome! Tap 🔍 to find your store');
   const today = new Date().toISOString().slice(0, 10); updateWallet(); syncBoard(!!ECON.me);
-  if (ECON.daily !== today) { const first = !ECON.daily; ECON.daily = today; setTimeout(() => earn(first ? 0 : 200, first ? '' : 'Daily bonus! 🎁'), 2600); if (first) setTimeout(() => toast('🪙 You have 500 coins! Shop, watch movies, take taxis'), 2600); saveEcon(true); }
+  setTimeout(dailyReward, 2600);
+}
+
+/* ---- 🎁 daily streak reward + 🆕 new stores since last visit ---- */
+const DAILY_COINS = [100, 150, 200, 300, 400, 500, 1000];
+const dayKeyIST = (t = Date.now()) => new Date(t + 19800000).toISOString().slice(0, 10);
+function dailyReward() {
+  const HI = SETTINGS.lang === 'en', T = (en, hi) => HI ? hi : en;
+  const today = dayKeyIST(), yest = dayKeyIST(Date.now() - 86400000);
+  const first = !ECON.daily;
+  // new stores since last visit (list of seen store IDs kept on this phone)
+  let seen = null; try { seen = JSON.parse(localStorage.getItem('kawai_seen') || 'null'); } catch (e) { }
+  const live = STORES.filter(x => !x.vacant && x.u);
+  const fresh = seen ? live.filter(x => !seen.includes(x.u)) : [];
+  try { localStorage.setItem('kawai_seen', JSON.stringify(live.map(x => x.u))); } catch (e) { }
+  if (first) { ECON.daily = today; ECON.streak = 1; saveEcon(true); toast('🪙 You have 500 coins! Shop, watch movies, take taxis'); return; }
+  const newDay = ECON.daily !== today;
+  if (!newDay && !fresh.length) return;
+  let got = 0;
+  if (newDay) {
+    ECON.streak = (ECON.daily === yest) ? ((ECON.streak || 1) % 7) + 1 : 1;
+    ECON.daily = today; got = DAILY_COINS[ECON.streak - 1]; earn(got, '');
+  }
+  const st = ECON.streak || 1;
+  $('dTitle').textContent = newDay ? T('🎁 Daily reward — Day ' + st, '🎁 आज का इनाम — दिन ' + st) : T('🆕 New in the mall!', '🆕 मॉल में नया!');
+  $('dSub').textContent = newDay ? T('🪙 +' + got + ' coins! Come back every day — the reward grows.', '🪙 +' + got + ' कॉइन! रोज़ आओ — इनाम बढ़ता जाएगा।') : '';
+  const box = $('dDays'); box.innerHTML = ''; box.style.display = newDay ? 'grid' : 'none';
+  DAILY_COINS.forEach((c, i) => {
+    const d = document.createElement('div'); d.className = 'prod'; const done = i < st, now = i === st - 1;
+    d.style.cssText = 'padding:5px 2px;font-size:11px' + (now ? ';border-color:#ff4fa3;background:#ffe0f0' : done ? ';opacity:.55' : '');
+    d.innerHTML = '<span class="pe" style="font-size:18px">' + (i === 6 ? '👑' : done ? '✅' : '🪙') + '</span>' + T('Day ', 'दिन ') + (i + 1) + '<br><span class="pr">' + c + '</span>';
+    box.appendChild(d);
+  });
+  $('dNext').textContent = newDay ? (st < 7 ? T('⏰ Tomorrow: 🪙 ' + DAILY_COINS[st] + ' — miss a day and it starts again from Day 1', '⏰ कल: 🪙 ' + DAILY_COINS[st] + ' — एक दिन छूटा तो फिर से दिन 1') : T('👑 7-day streak! Tomorrow a new week starts', '👑 7 दिन पूरे! कल से नया हफ़्ता')) : '';
+  const nb = $('dNew'); nb.innerHTML = '';
+  if (fresh.length) {
+    $('dNewWrap').style.display = '';
+    $('dNewT').textContent = T('🆕 ' + fresh.length + ' new store' + (fresh.length > 1 ? 's' : '') + ' since your last visit', '🆕 पिछली बार के बाद ' + fresh.length + ' नई दुकानें');
+    fresh.slice(-6).reverse().forEach(x => {
+      const b = document.createElement('div'); b.className = 'prod'; b.style.cssText = 'text-align:left;padding:8px 10px;margin-bottom:6px;cursor:pointer';
+      b.innerHTML = (x.e || '🏪') + ' <b></b><br><span class="muted"></span>';
+      b.querySelector('b').textContent = x.n || 'Store'; b.querySelector('.muted').textContent = '@' + x.u + ' • ' + T('tap to visit', 'देखने के लिए टैप करो');
+      b.onclick = () => goToStore(x); nb.appendChild(b);
+    });
+  } else $('dNewWrap').style.display = 'none';
+  $('dOk').textContent = T('▶️ Play', '▶️ खेलो'); $('dOk').onclick = closeSheets;
+  saveEcon(true); openSheet('dailySheet');
 }
 boot().catch(err => { $('ltxt').textContent = 'Oops: ' + err.message; console.error(err); });
 </script>
