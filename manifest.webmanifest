@@ -1,0 +1,17 @@
+{
+  "name": "Kawaii Mall City",
+  "short_name": "Kawaii Mall",
+  "description": "A cute 3D city game where every store was requested by a real follower.",
+  "id": "/",
+  "start_url": "/?source=app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#ff4fa3",
+  "theme_color": "#ff4fa3",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

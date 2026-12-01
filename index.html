@@ -24,9 +24,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Kawaii Mall City</title>
 <meta name="description" content="Kawaii Mall City: a free cute 3D city game in your browser. Explore a mall where every store was requested by a real follower, earn coins with jobs, and collect daily rewards.">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#ff4fa3">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Noto+Sans+Devanagari:wght@600;800&display=swap" rel="stylesheet">
@@ -2381,7 +2382,7 @@ addEventListener('hashchange', openFromLink);
 /* ---- 📱 install as an app ---- */
 let installEvt = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; });
-try { if ('serviceWorker' in navigator && location.protocol === 'https:' && !location.host.includes('claude')) navigator.serviceWorker.register('sw.js').catch(() => { }); } catch (e) { }
+try { if ('serviceWorker' in navigator && location.protocol === 'https:' && !location.host.includes('claude')) navigator.serviceWorker.register('/sw.js').catch(() => { }); } catch (e) { }
 async function installApp() {
   if (EMBED) { toast('📱 Open the full game in Chrome first, then tap this again'); setTimeout(() => openFull(''), 900); return; }
   if (installEvt) { installEvt.prompt(); try { await installEvt.userChoice; } catch (e) { } installEvt = null; return; }
