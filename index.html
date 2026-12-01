@@ -241,7 +241,7 @@ const CONFIG = {
   cityName: 'Dream City',
   mallName: 'KAWAII MALL',
   mayor: 'partharora7958',
-  followers: 2073, followerGoal: 10000,
+  followers: 2127, followerGoal: 10000,
   lockOld: false, // old-page stores stay locked until the owner comments CLAIM (set s.ok=1 in stores.json)
   claimBy: '30 November',
   mallNameBy: '',
@@ -1263,11 +1263,11 @@ let cardStore = null;
 function openCard(s) {
   $('cInsta').style.display = '';
   cardStore = s; $('cEmo').textContent = s.e; $('cEmo').style.background = CATS[s.c][0];
-  if (s.vacant) { showStoreStats(null); $('cShare').style.display = 'none'; $('cEmo').textContent = '🔑'; $('cEmo').style.background = '#eeeeee'; $('cName').textContent = 'This shop is free!'; $('cId').textContent = '@hamara_malll'; $('cId').href = 'https://www.instagram.com/hamara_malll/'; $('cInsta').href = $('cId').href; $('cCat').textContent = '🔑 Free'; $('cLane').textContent = '📍 Lane ' + (s.k + 1); $('cLikes').textContent = '💖'; $('cText').textContent = 'This shop could be yours! 🛍️\nFollow our page and comment your shop name and what you’ll sell on the next reel. 👇'; $('cLuckyBtn').style.display = 'none'; $('cInsta').textContent = '📸 Open Instagram'; renderShop(s); cardStore = null; openSheet('card'); return; }
+  if (s.vacant) { showStoreStats(null); $('cShare').style.display = 'none'; $('cEmo').textContent = '🔑'; $('cEmo').style.background = '#eeeeee'; $('cName').textContent = 'This shop is free!'; $('cId').textContent = '@kawaaii_mall'; $('cId').href = 'https://www.instagram.com/kawaaii_mall/'; $('cInsta').href = $('cId').href; $('cCat').textContent = '🔑 Free'; $('cLane').textContent = '📍 Lane ' + (s.k + 1); $('cLikes').textContent = '💖'; $('cText').textContent = 'This shop could be yours! 🛍️\nFollow our page and comment your shop name and what you’ll sell on the next reel. 👇'; $('cLuckyBtn').style.display = 'none'; $('cInsta').textContent = '📸 Open Instagram'; renderShop(s); cardStore = null; openSheet('card'); return; }
   $('cShare').style.display = ''; showStoreStats(s); $('cLuckyBtn').style.display = ''; $('cInsta').textContent = '📸 Open Instagram'; $('cShopTitle').textContent = '🛍️ Buy here (game coins)'; renderShop(s);
   $('cName').textContent = s.n; $('cId').textContent = '@' + s.u; const url = 'https://www.instagram.com/' + encodeURIComponent(s.u) + '/'; $('cId').href = url; $('cInsta').href = url;
   $('cCat').textContent = CATS[s.c][1] + ' ' + catName(s.c); $('cLane').textContent = '📍 Lane ' + (s.k + 1); $('cLikes').textContent = '❤️ ' + s.l;
-  $('cText').textContent = (isLocked(s) ? '🔒 This store is LOCKED (our old page was closed).\nTo unlock: 1) Follow @hamara_malll  2) Comment CLAIM on our latest reel.\n⏰ Claim before ' + CONFIG.claimBy + ', or it goes to a new follower.\n\n' : '') + '💬 What they asked for:\n“' + s.d + '”' + (s.m ? '\n\n🏬 Their mall name idea: ' + s.m : '');
+  $('cText').textContent = (isLocked(s) ? '🔒 This store is LOCKED (our old page was closed).\nTo unlock: 1) Follow @kawaaii_mall  2) Comment CLAIM on our latest reel.\n⏰ Claim before ' + CONFIG.claimBy + ', or it goes to a new follower.\n\n' : '') + '💬 What they asked for:\n“' + s.d + '”' + (s.m ? '\n\n🏬 Their mall name idea: ' + s.m : '');
   if (isLocked(s)) $('cName').textContent = '🔒 ' + s.n;
   $('cLuckyBtn').textContent = ECON.me === s.u ? '✅ This is my store' : '🏪 This is my store';
   openSheet('card');
