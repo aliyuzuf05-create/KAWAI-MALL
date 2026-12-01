@@ -19,9 +19,9 @@ export async function onRequestPost({ request, env }) {
       env.DB.prepare("INSERT INTO totals(k, n) VALUES ('players', 1) ON CONFLICT(k) DO UPDATE SET n = n + 1"),
     ]);
   } else {
-    // anti-cheat: coins can't grow faster than real play allows (about 2000 + 600/min)
+    // anti-cheat: coins can't grow faster than real play allows (about 400 + 600/min)
     const mins = Math.max(0, (now - (old.updated || now)) / 60000);
-    coins = Math.min(coins, old.coins + 2000 + Math.round(600 * mins));
+    coins = Math.min(coins, old.coins + 400 + Math.round(600 * mins));
     if (coins !== old.coins) await env.DB.prepare('UPDATE players SET coins = ?, updated = ? WHERE id = ?').bind(coins, now, id).run();
   }
   return json(await board(env.DB));
