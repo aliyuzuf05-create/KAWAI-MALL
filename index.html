@@ -2,8 +2,28 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>
+/* move players from the old link to kawaiimallcity.com, carrying their saved progress (coins, home, pets, streak) */
+(function () { try {
+  var NEW = 'kawaiimallcity.com';
+  if (location.hostname === 'kawai-mall.pages.dev') {
+    var d = {}, n = 0;
+    for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k !== 'kawai_seen' && !/^(v_|played_)/.test(k)) { d[k] = localStorage.getItem(k); n++; } }
+    var orig = location.hash.slice(1), url = 'https://' + NEW + '/';
+    if (n) url += '#mig=' + encodeURIComponent(JSON.stringify(d)) + (orig ? '&h=' + encodeURIComponent(orig) : '');
+    else if (orig) url += '#' + orig;
+    location.replace(url); return;
+  }
+  if (location.hash.indexOf('#mig=') === 0) {
+    var raw = location.hash.slice(5), cut = raw.indexOf('&h='), dat = cut >= 0 ? raw.slice(0, cut) : raw, oh = cut >= 0 ? decodeURIComponent(raw.slice(cut + 3)) : '';
+    if (localStorage.getItem('kmc_migrated') !== '1') { var o = JSON.parse(decodeURIComponent(dat)); for (var key in o) localStorage.setItem(key, o[key]); localStorage.setItem('kmc_migrated', '1'); }
+    history.replaceState(null, '', location.pathname + location.search + (oh ? '#' + oh : ''));
+  }
+} catch (e) { } })();
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Kawaii Mall City</title>
+<meta name="description" content="Kawaii Mall City: a free cute 3D city game in your browser. Explore a mall where every store was requested by a real follower, earn coins with jobs, and collect daily rewards.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ff4fa3">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -167,6 +187,7 @@ input.search:focus{border-color:var(--pink)}
   <button class="x" data-close>✕</button>
   <h2 id="setTitle">⚙️ Settings</h2>
   <div class="list" id="setBody"></div>
+  <div class="muted" id="setLinks" style="text-align:center;margin-top:10px;line-height:2">ℹ️ <a href="/about">About</a> • <a href="/how-to-play">How to play</a> • <a href="/privacy">Privacy</a> • <a href="/terms">Terms</a> • <a href="/contact">Contact</a></div>
 </div>
 <div class="sheet" id="lookSheet">
   <button class="x" data-close>✕</button>
@@ -224,7 +245,7 @@ const CONFIG = {
   lockOld: false, // old-page stores stay locked until the owner comments CLAIM (set s.ok=1 in stores.json)
   claimBy: '30 November',
   mallNameBy: '',
-  siteUrl: 'https://kawai-mall.pages.dev/',
+  siteUrl: 'https://kawaiimallcity.com/',
 };
 /* ===================================================================== */
 
