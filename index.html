@@ -2361,8 +2361,8 @@ async function installApp() {
 /* ---- 🙋 visitors & ❤️ likes (shared for everyone through the site) ---- */
 const STATS = { today: 0, total: 0, likes: {}, visits: {}, vday: {}, online: false };
 const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
-async function statsCall(body) {
-  try { const res = await fetch('/api/stats', body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), keepalive: true } : {}); if (!res.ok) throw 0; const j = await res.json(); Object.assign(STATS, j, { online: true }); } catch (e) { STATS.online = false; }
+async function statsCall(body, u) {
+  try { const res = await fetch('/api/stats' + (u ? '?u=' + encodeURIComponent(u) : ''), body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), keepalive: true } : {}); if (!res.ok) throw 0; const j = await res.json(); Object.assign(STATS, j, { online: true }); } catch (e) { STATS.online = false; }
 }
 function statsBoot() { const day = new Date().toISOString().slice(0, 10); if (ls('played_' + day) !== '1') { ls('played_' + day, '1'); statsCall({ type: 'play' }); } else statsCall(); }
 function showStoreStats(s) {
@@ -2370,7 +2370,7 @@ function showStoreStats(s) {
   $('cLike').style.display = ''; const liked = ls('liked_' + s.u) === '1';
   $('cLike').textContent = (liked ? '💖 ' : '❤️ ') + (STATS.likes[s.u] || 0); $('cLike').classList.toggle('pink', liked);
   el.textContent = STATS.online ? '🙋 ' + (STATS.vday[s.u] || 0) + ' visitors today • ' + (STATS.visits[s.u] || 0) + ' total' : '';
-  const day = new Date().toISOString().slice(0, 10); if (ls('v_' + day + '_' + s.u) !== '1') { ls('v_' + day + '_' + s.u, '1'); statsCall({ type: 'visit', u: s.u }).then(() => { if (cardStore === s) showStoreStats(s); }); }
+  const day = new Date().toISOString().slice(0, 10); if (ls('v_' + day + '_' + s.u) !== '1') { ls('v_' + day + '_' + s.u, '1'); statsCall({ type: 'visit', u: s.u }).then(() => { if (cardStore === s) showStoreStats(s); }); } else if (!s._st) { s._st = 1; statsCall(null, s.u).then(() => { if (cardStore === s) showStoreStats(s); }); }
 }
 $('cLike').onclick = async () => { const s = cardStore; if (!s) return; if (ls('liked_' + s.u) === '1') { toast('💖 You already liked this store'); return; } ls('liked_' + s.u, '1'); STATS.likes[s.u] = (STATS.likes[s.u] || 0) + 1; showStoreStats(s); sfx('coin'); await statsCall({ type: 'like', u: s.u }); showStoreStats(s); };
 
