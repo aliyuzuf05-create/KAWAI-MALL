@@ -800,6 +800,7 @@ const GIFTS = [
   { u: 'hees.sweet.998', t: 'school', k: 'school', e: '🏫', n: 'Nafiya Public School', x: 58, z: -630, said: 'Mujhe apna school kholna hai is city me' },
   { u: 'p.a.r.t.h.__45_edits', t: 'hotel', k: 'hotel', e: '🏨', n: 'Parth Grand Hotel', x: 185, z: -640, said: 'Hotel' },
   { u: 'justttt.arya', t: 'pool', k: 'swimming pool', e: '🏊', n: 'Arya Swimming Pool', x: 120, z: -545, said: 'Swimming pool' },
+  { u: 'shaurya_gautam_vlogs95', t: 'arcade', k: 'gaming zone', e: '🕹️', n: 'Aura Arena Gaming Zone', x: 360, z: -548, said: 'Aura arena gaming zone jisme bohot sare game ho', most: 1 },
   { u: 'aliza_ajmal12', t: 'airport', k: 'airport', e: '✈️', n: 'Aliza International Airport', x: 522, z: 0, px: 470, pz: 0, said: 'Plz mera airport plzzzz', built: 1 },
 ];
 GIFTS.forEach(g => { if (g.px === undefined) { g.px = g.x; g.pz = g.z + (g.t === 'pool' ? 32 : g.t === 'hotel' ? 30 : 48); } });
@@ -835,6 +836,14 @@ function buildGifts() {
       city.box(x, 9.6, z + 28, 18, 0.6, 6, '#ff4fa3'); solid(x - 8, 4.6, z + 30.5, 0.5, 9.2, 0.5, '#ffd54f'); solid(x + 8, 4.6, z + 30.5, 0.5, 9.2, 0.5, '#ffd54f');
       label(['🏨 HOTEL'], x, 58, z + 14.3, 20, 5, '+z', '#ff4fa3', '#fff'); giftSign(g, x, 12.6, z + 26.4, 40, 6.5, '#ad1457');
       city.box(x, 0.12, z + 40, 40, 0.1, 16, '#bdbdbd');
+    } else if (g.t === 'arcade') {
+      building(x, z, 60, 38, 18, '#7e57c2', { win: '#b388ff', trim: '#ff4fa3' });
+      city.box(x, 18.4, z + 19.3, 62, 1.2, 1, '#ffe066'); city.box(x, 0.7, z + 19.3, 62, 1.4, 1, '#ff4fa3');
+      city.box(x + 17, 19.6, z, 12, 3, 9, '#212121'); city.cyl(x + 17, 24, z, 0.8, 7, '#bdbdbd'); city.sph(x + 17, 28, z, 2.6, '#ef5350');
+      city.sph(x - 20, 20.4, z - 2, 2, '#4fc3f7'); city.sph(x - 14, 20.4, z + 2, 2, '#ffe066'); city.sph(x - 26, 20.4, z + 2, 2, '#66bb6a'); city.sph(x - 20, 20.4, z + 6, 2, '#ff4fa3');
+      city.box(x, 0.12, z + 30, 62, 0.1, 18, '#e1bee7');
+      for (let i = 0; i < 4; i++) { const ax = x - 21 + i * 14; solid(ax, 3, z + 27, 4, 6, 3, ['#ff4fa3', '#4fc3f7', '#ffe066', '#66bb6a'][i]); city.box(ax, 4.2, z + 28.6, 3, 2.2, 0.2, '#1a237e'); city.sph(ax, 6.6, z + 27, 1, '#ffffff'); }
+      giftSign(g, x, 12, z + 19.9, 46, 7, '#6a1b9a');
     } else if (g.t === 'pool') {
       city.box(x, 0.2, z, 86, 0.3, 42, '#ffffff'); city.box(x, 0.36, z, 72, 0.3, 28, '#29b6f6');
       for (let i = 1; i < 6; i++) city.box(x - 36 + i * 12, 0.55, z, 0.25, 0.15, 28, i % 2 ? '#ff4fa3' : '#ffe066');
@@ -853,7 +862,7 @@ function openGift(g) {
   $('cEmo').textContent = g.e; $('cEmo').style.background = '#ffe3f1'; $('cName').textContent = g.e + ' ' + g.n;
   const url = 'https://www.instagram.com/' + encodeURIComponent(g.u) + '/'; $('cId').textContent = '@' + g.u; $('cId').href = url; $('cInsta').href = url; $('cInsta').textContent = '📸 Open Instagram';
   $('cCat').textContent = '🏙️ ' + CONFIG.cityName; $('cLane').textContent = '📍 In the city'; $('cLikes').textContent = '💖';
-  $('cText').textContent = '💬 @' + g.u + ' commented: “' + g.said + '”\n\nSo ' + CONFIG.cityName + ' got a ' + g.k + ' named for @' + g.u + '! 🎉' + (g.vote ? '\n\n🗳️ And MUSEUM won your vote (Museum 17 • Metro 16 • Ice skating 3) — so here it is!' : '');
+  $('cText').textContent = '💬 @' + g.u + ' commented: “' + g.said + '”\n\nSo ' + CONFIG.cityName + ' got a ' + g.k + ' named for @' + g.u + '! 🎉' + (g.vote ? '\n\n🗳️ And MUSEUM won your vote (Museum 17 • Metro 16 • Ice skating 3) — so here it is!' : '') + (g.most ? '\n\n🏆 Gaming zone was the most requested building in the comments — so here it is!' : '');
   $('cLuckyBtn').style.display = 'none'; $('cShopTitle').style.display = 'none'; $('cShop').style.display = 'none'; cardStore = null; openSheet('card');
 }
 
