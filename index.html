@@ -25,6 +25,8 @@
 <title>Kawaii Mall City</title>
 <meta name="description" content="Kawaii Mall City: a free cute 3D city game in your browser. Explore a mall where every store was requested by a real follower, earn coins with jobs, and collect daily rewards.">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1328003234948536" crossorigin="anonymous"></script>
+<script>window.pgAdsCallbacks=window.pgAdsCallbacks||[];window.pgAdsCallbacks.push(function(){try{window.pgAds.init();window.__pgReady=true;}catch(e){}});</script>
+<script async src="https://playgama.com/ads/v0.3.js?clid=p_399fc265-e6c0-48aa-b948-271d9974f429"></script>
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#ff4fa3">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -183,6 +185,7 @@ input.search:focus{border-color:var(--pink)}
   <div id="dDays" style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:10px 0"></div>
   <div class="muted" id="dNext" style="margin-bottom:8px"></div>
   <div id="dNewWrap" style="display:none"><h2 id="dNewT" style="font-size:18px;margin-top:4px">🆕 New stores</h2><div class="list" id="dNew"></div></div>
+  <button class="btn" id="dDouble" style="margin-top:10px;width:100%;display:none"></button>
   <button class="btn pink" id="dOk" style="margin-top:10px;width:100%">▶️ Play</button>
 </div>
 <div class="sheet" id="setSheet">
@@ -208,6 +211,7 @@ input.search:focus{border-color:var(--pink)}
   <div id="missions"></div>
   <div class="muted" id="jobStatus"></div>
   <div class="places" id="jobList"></div>
+  <div id="pgBanner1" style="margin:10px auto 0;min-height:50px;width:320px;max-width:100%;display:flex;justify-content:center"></div>
 </div>
 <div id="mg"><canvas id="mgc"></canvas><button id="mgX">✕</button></div>
 <div id="cricket"><canvas id="ccv"></canvas><button id="cSkip">✕</button></div>
@@ -1682,11 +1686,11 @@ function jobArrive() {
       if (useStore) { const s = realStores()[Math.floor(Math.random() * realStores().length)]; JOB.dest = s; setTarget(s.cx, s.zc + s.f * 2.5, '📦 @' + s.u + '’s store — deliver the parcel'); }
       else { const pl = randomPlace(from); setTarget(pl.px, pl.pz, '📦 ' + pl.name + ' — deliver the parcel'); }
       JOB.reward = 15 + Math.round(Math.hypot(JOB.tx - from.x, JOB.tz - from.z) / 8); JOB.stage = 'drop'; sfx('coin'); toast('📦 Got the parcel! Now deliver it • 🪙 ' + JOB.reward);
-    } else { const rw = JOB.reward; endJob(); earn(rw, '📦 Delivered! Thank you 🙏'); missionTick('delivery'); }
+    } else { const rw = JOB.reward; endJob(); earn(rw, '📦 Delivered! Thank you 🙏'); missionTick('delivery'); afterBreak(); }
   } else if (JOB.type === 'taxi') {
     if (!player.drive) { $('hint').textContent = '🚗 Come in your car — the passenger only rides in a car'; return; }
     if (JOB.stage === 'pickup') { const b = randomPlace(P); JOB.reward = 25 + Math.round(Math.hypot(b.px - P.x, b.pz - P.z) / 6); JOB.stage = 'drop'; setTarget(b.px, b.pz, '🚕 Drop the passenger at ' + b.name + ' 🏁'); if (SND.ctx && SND.on) horn(0.08); toast('🙋 Passenger is in! Fare 🪙 ' + JOB.reward); }
-    else { const rw = JOB.reward; endJob(); earn(rw, '🚕 Ride done! Happy passenger 😊'); missionTick('taxi'); }
+    else { const rw = JOB.reward; endJob(); earn(rw, '🚕 Ride done! Happy passenger 😊'); missionTick('taxi'); afterBreak(); }
   }
 }
 function updateJob() {
@@ -1700,6 +1704,7 @@ function renderJobs() {
   const JL = $('jobList'); JL.innerHTML = '';
   $('jobStatus').textContent = JOB ? '▶️ Now: ' + (JOB.text || '') : 'Pick a job. A yellow light (🟡) shows you the way.'.replace('yellow', 'yellow');
   const add = (t, fn) => { const b = document.createElement('button'); b.className = 'btn'; b.textContent = t; b.onclick = fn; JL.appendChild(b); };
+  add('🎬 Watch a short video • 🪙 +150', () => showRewarded(() => earn(150, '🎬 Thanks for watching!')));
   add('📦 Delivery • 🪙 30–120', startDelivery);
   add('🚕 Taxi driver • 🪙 40–200', startTaxiJob);
   add('🏏 Cricket batting • 🪙 2 per run', () => { const P = player.drive ? car.pos : player.pos; if (Math.hypot(STADIUM.x - P.x, STADIUM.z - P.z) > 140) { closeSheets(); toast('🏏 Go to the stadium first — 🟡 shows the way'); JOB = { type: 'goto' }; setTarget(STADIUM.x, STADIUM.z + 60, '🏏 To the cricket stadium'); return; } closeSheets(); startCricket(); });
@@ -1712,7 +1717,7 @@ function renderJobs() {
   add('🎳 Bowling (games store) • 🪙 2 per pin', () => { const s = STORES.find(s => s.c === 'Games'); closeSheets(); if (s) { goToStore(s); toast('🎮 In the games store, tap “🎳 Bowling”'); } else startBowling(); });
   add('🚤 Boat ride (beach) • 30🪙', () => { closeSheets(); teleport(0, 745, 0, 790); toast('🚤 Next to the boat, tap “Boat ride”'); });
   if (JOB) add('❌ Stop the current job', () => { endJob('Job stopped'); renderJobs(); });
-  renderMissions(); openSheet('jobsSheet');
+  renderMissions(); openSheet('jobsSheet'); loadJobsBanner();
 }
 $('bJobs').onclick = renderJobs;
 
@@ -2018,7 +2023,7 @@ function startRace() {
 }
 function raceArrive() {
   JOB.i++; sfx('coin');
-  if (JOB.i >= RACE_PTS.length) { const sec = (performance.now() - JOB.t0) / 1000, rw = sec < 100 ? 200 : sec < 140 ? 120 : 60; endJob(); earn(rw, '🏁 Race finished! ' + Math.round(sec) + ' seconds'); missionTick('race'); ECON.bestRace = Math.min(ECON.bestRace || 9999, Math.round(sec)); return; }
+  if (JOB.i >= RACE_PTS.length) { const sec = (performance.now() - JOB.t0) / 1000, rw = sec < 100 ? 200 : sec < 140 ? 120 : 60; endJob(); earn(rw, '🏁 Race finished! ' + Math.round(sec) + ' seconds'); missionTick('race'); afterBreak(); ECON.bestRace = Math.min(ECON.bestRace || 9999, Math.round(sec)); return; }
   const [x, z] = RACE_PTS[JOB.i]; setTarget(x, z, '🏁 Race: checkpoint ' + (JOB.i + 1) + '/' + RACE_PTS.length);
 }
 /* ---- 🚤 boat ride ---- */
@@ -2767,8 +2772,53 @@ function dailyReward() {
     });
   } else $('dNewWrap').style.display = 'none';
   $('dOk').textContent = T('▶️ Play', '▶️ खेलो'); $('dOk').onclick = closeSheets;
+  { const dd = $('dDouble'); if (newDay && got) { dd.style.display = ''; dd.textContent = T('🎬 Watch a video → get 🪙 ' + got + ' more', '🎬 वीडियो देखो → 🪙 ' + got + ' और पाओ'); dd.onclick = () => showRewarded(() => { dd.style.display = 'none'; earn(got, T('🎁 Daily reward doubled!', '🎁 इनाम डबल!')); }); } else dd.style.display = 'none'; }
   saveEcon(true); openSheet('dailySheet');
 }
+
+/* ================= ADS (Playgama Ad) — rewarded videos, an ad after some jobs, a small banner in the jobs menu ================= */
+const ADS = { rw: null, rwReady: false, lastInt: 0, start: Date.now(), busy: false, banner: false };
+const pga = () => (window.__pgReady && window.pgAds) ? window.pgAds : null;
+function adPause(on) { try { if (!SND.ctx) return; if (on) SND.ctx.suspend(); else if (SND.on) SND.ctx.resume(); } catch (e) { } }
+function loadRewarded() {
+  const A = pga(); if (!A || ADS.rw) return;
+  try {
+    const ad = A.requestOutOfPageAd('rewarded'); ADS.rw = ad; ADS.rwReady = ad.state === 'ready';
+    ad.addEventListener('ready', () => { if (ADS.rw === ad) ADS.rwReady = true; });
+    ad.addEventListener('empty', () => { if (ADS.rw === ad) { ADS.rw = null; ADS.rwReady = false; setTimeout(loadRewarded, 60000); } });
+  } catch (e) { ADS.rw = null; setTimeout(loadRewarded, 60000); }
+}
+function showRewarded(onReward) {
+  const ad = ADS.rw;
+  if (!ad || !ADS.rwReady || ADS.busy) { toast('🎬 No video right now — try again in a minute'); if (!ad) loadRewarded(); return; }
+  ADS.rw = null; ADS.rwReady = false; ADS.busy = true; let got = false;
+  ad.addEventListener('rewarded', () => { if (got) return; got = true; try { onReward(); } catch (e) { } });
+  ad.addEventListener('closed', () => { ADS.busy = false; adPause(false); ADS.lastInt = Date.now(); if (!got) toast('🎬 Watch the whole video to get the coins'); setTimeout(loadRewarded, 1500); });
+  closeSheets(); adPause(true);
+  try { ad.show(); } catch (e) { ADS.busy = false; adPause(false); setTimeout(loadRewarded, 1500); }
+}
+// full-screen ad at a natural break (job finished): not in the first 2 minutes, then at most once every 3 minutes
+function afterBreak() {
+  const A = pga(), now = Date.now();
+  if (!A || ADS.busy || now - ADS.start < 120000 || now - ADS.lastInt < 180000) return;
+  ADS.lastInt = now; let ad;
+  try { ad = A.requestOutOfPageAd('interstitial'); } catch (e) { return; }
+  let fired = false;
+  const go = () => {
+    if (fired) return; fired = true;
+    setTimeout(() => {
+      if (ADS.busy) return; ADS.busy = true; adPause(true);
+      ad.addEventListener('closed', () => { ADS.busy = false; adPause(false); ADS.lastInt = Date.now(); });
+      try { ad.show(); } catch (e) { ADS.busy = false; adPause(false); }
+    }, 1500); // let the player see their coins first
+  };
+  if (ad.state === 'ready') go(); else { ad.addEventListener('ready', go); setTimeout(() => { fired = true; }, 8000); }
+}
+function loadJobsBanner() {
+  const A = pga(); if (!A || ADS.banner) return; ADS.banner = true;
+  try { const b = A.requestPageAd({ el: 'pgBanner1', type: 'banner_1', sizes: [[320, 100], [320, 50], [300, 50], 'fluid'] }); b.addEventListener('empty', () => { $('pgBanner1').style.minHeight = '0'; }); } catch (e) { ADS.banner = false; }
+}
+{ const t = setInterval(() => { if (pga()) { clearInterval(t); setTimeout(loadRewarded, 2000); } }, 1000); }
 boot().catch(err => { $('ltxt').textContent = 'Oops: ' + err.message; console.error(err); });
 </script>
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "f7c1e8ce6eb94d37b9345119d53d2dc3"}'></script>
