@@ -1596,7 +1596,7 @@ function startMovie() {
   };
   MOVIE.raf = requestAnimationFrame(draw);
 }
-function endMovie() { MOVIE.on = false; cancelAnimationFrame(MOVIE.raf); $('movie').style.display = 'none'; toast('🍿 The movie’s over! How was it?'); }
+function endMovie() { MOVIE.on = false; cancelAnimationFrame(MOVIE.raf); $('movie').style.display = 'none'; toast('🍿 The movie’s over! How was it?'); afterBreak(); }
 $('mSkip').onclick = endMovie;
 
 
@@ -1765,7 +1765,7 @@ function startCricket() {
   cv.onpointerdown = () => { if (CRK.state === 'bowl') shot(CRK.y); else if (CRK.state === 'end') { Object.assign(CRK, { ball: 0, runs: 0, state: 'wait', next: performance.now() + 700 }); } };
   CRK.raf = requestAnimationFrame(draw);
 }
-function endCricket() { CRK.on = false; cancelAnimationFrame(CRK.raf); $('cricket').style.display = 'none'; }
+function endCricket() { CRK.on = false; cancelAnimationFrame(CRK.raf); $('cricket').style.display = 'none'; afterBreak(); }
 $('cSkip').onclick = endCricket;
 
 
@@ -1917,7 +1917,7 @@ function miniGame(setup) {
   cv.onpointerdown = (e) => g.tap && g.tap(e.clientX, e.clientY, performance.now());
   MG.raf = requestAnimationFrame(loop);
 }
-function endMini() { MG.on = false; cancelAnimationFrame(MG.raf); $('mg').style.display = 'none'; if (MG.g && MG.g.done) MG.g.done(); MG.g = null; }
+function endMini() { MG.on = false; cancelAnimationFrame(MG.raf); $('mg').style.display = 'none'; if (MG.g && MG.g.done) MG.g.done(); MG.g = null; afterBreak(); }
 $('mgX').onclick = endMini;
 const big = (c, W, H, k = 0.06, w = 800) => { c.font = `${w} ${Math.round(Math.min(W, H) * k)}px ${FONT}`; };
 const playS = (kind) => { if (!(SND.ctx && SND.on && SND.ctx.state === 'running')) return; if (kind === 'kick') burst(0.07, 1500, 0.3, 'bandpass', 2); if (kind === 'cheer') for (let i = 0; i < 8; i++) setTimeout(() => SND.ctx && burst(0.35, 700 + Math.random() * 900, 0.07), i * 50); if (kind === 'splash') burst(0.4, 900, 0.18, 'lowpass'); if (kind === 'pins') for (let i = 0; i < 6; i++) setTimeout(() => SND.ctx && burst(0.05, 2000 + Math.random() * 1500, 0.15), i * 35); };
@@ -2041,7 +2041,7 @@ function boatUpdate(dt, now) {
   const x = Math.sin(a) * 400, z = 830 + (1 - Math.cos(a)) * 60; boat.position.set(x, 0.25 + Math.sin(now * 2) * 0.15, z); boat.rotation.y = Math.atan2(Math.cos(a) * 400, Math.sin(a) * 60);
   boat.rotation.z = Math.sin(now * 1.7) * 0.04;
   player.pos.set(x, 0, z);
-  if (k >= 1) { BOATRIDE.on = false; player.boat = false; teleport(0, 745, 0, 790); toast('🚤 Ride over! 😊'); }
+  if (k >= 1) { BOATRIDE.on = false; player.boat = false; teleport(0, 745, 0, 790); toast('🚤 Ride over! 😊'); afterBreak(); }
 }
 /* ---- 🎯 daily missions & badges ---- */
 const MISSION_DEFS = [['delivery', '📦 Deliver 2 parcels', 2], ['taxi', '🚕 Finish 1 taxi ride', 1], ['runs', '🏏 Score 20 runs in cricket', 20], ['fish', '🎣 Catch 3 fish', 3], ['goal', '⚽ Score 3 penalty goals', 3], ['movie', '🎬 Watch a movie', 1], ['bus', '🚌 Ride the bus', 1], ['coin', '🪙 Collect 10 gold coins', 10], ['eat', '😋 Eat 3 times', 3], ['visit', '🗺️ Visit 3 new places', 3], ['race', '🏁 Finish a car race', 1], ['bowl', '🎳 Play a bowling game', 1], ['boat', '🚤 Take a boat ride', 1], ['share', '📤 Share your store', 1], ['slide', '🌊 Go down the water slide 2 times', 2], ['haunt', '👻 Visit the haunted house', 1], ['hunt', '🗺️ Find 2 treasure clues', 2]];
@@ -2489,7 +2489,7 @@ const SLIDE = { on: false, t: 0 };
 function slideUpdate(dt) {
   if (!SLIDE.on) return; SLIDE.t += dt; const k = Math.min(1, SLIDE.t / 3.2);
   player.pos.set(SLIDE.x, 18.5 * (1 - k), SLIDE.z0 + 2 + k * 32); player.mesh.position.copy(player.pos); player.mesh.rotation.y = 0;
-  if (k >= 1) { SLIDE.on = false; player.pos.y = 0; if (SND.ctx && SND.on && SND.ctx.state === 'running') burst(0.8, 700, 0.3, 'lowpass'); missionTick('slide'); toast('💦 Splash! Awesome!'); }
+  if (k >= 1) { SLIDE.on = false; player.pos.y = 0; if (SND.ctx && SND.on && SND.ctx.state === 'running') burst(0.8, 700, 0.3, 'lowpass'); missionTick('slide'); toast('💦 Splash! Awesome!'); afterBreak(); }
 }
 function hauntedVisit() {
   if (!pay(30)) return; sfx('buy');
