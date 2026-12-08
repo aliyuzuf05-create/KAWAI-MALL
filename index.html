@@ -59,6 +59,8 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 .round{width:64px;height:64px;border-radius:50%;border:0;font-size:26px;background:rgba(255,255,255,.95);box-shadow:0 4px 0 #f3b5d4,0 4px 14px rgba(0,0,0,.2);cursor:pointer}
 .round.on{background:#ffe066}
 .round.big{width:76px;height:76px;font-size:30px;background:var(--pink);color:#fff;box-shadow:0 4px 0 #c2207a,0 4px 14px rgba(0,0,0,.2)}
+.pgSheetAd{margin:8px auto 0;width:320px;max-width:100%;display:flex;justify-content:center}
+.pgSheetAd:empty{margin:0}
 #pgZone{left:50%;transform:translateX(-50%);top:250px;z-index:9;display:none;justify-content:center;pointer-events:auto;max-width:96vw}
 #pgZone>div{min-height:50px;width:320px;max-width:96vw;justify-content:center}
 #hint{z-index:11;left:50%;transform:translateX(-50%);bottom:170px;background:rgba(58,16,48,.82);color:#fff;padding:6px 14px;border-radius:99px;font-weight:700;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
@@ -155,6 +157,7 @@ input.search:focus{border-color:var(--pink)}
   <h2 id="hSearch">🔍 Find a store</h2>
   <input class="search" id="q" placeholder="Type Instagram ID or shop name…" autocomplete="off" autocapitalize="off" spellcheck="false">
   <div class="muted" id="qinfo" style="margin-top:6px"></div>
+  <div id="pgSearch" class="pgSheetAd"></div>
   <div class="list" id="results"></div>
 </div>
 
@@ -163,6 +166,7 @@ input.search:focus{border-color:var(--pink)}
   <div class="head"><div class="emo" id="cEmo">🏪</div><div><h2 id="cName">Store</h2><a class="id" id="cId" href="#" target="_blank" rel="noopener">@id</a></div></div>
   <div style="margin-top:8px"><span class="chip" id="cCat">Category</span><span class="chip" id="cLane">Lane</span><span class="chip" id="cLikes">❤️ 0</span></div>
   <div class="muted" id="cStats" style="margin-top:6px"></div>
+  <div id="pgCard" class="pgSheetAd"></div>
   <div class="quote" id="cText"></div>
   <div class="muted" id="cShopTitle">🛍️ Buy here (game coins)</div>
   <div class="shopgrid" id="cShop"></div>
@@ -233,6 +237,7 @@ input.search:focus{border-color:var(--pink)}
   <button class="x" data-close>✕</button>
   <h2 id="hPlaces">🚕 Take a taxi</h2>
   <div class="muted">Taxi fares are in coins • 🚌 bus from a bus stop costs 10🪙</div>
+  <div id="pgPlaces" class="pgSheetAd"></div>
   <div class="places" id="placeList"></div>
 </div>
 
@@ -3169,6 +3174,13 @@ setInterval(() => {
   for (const k in ZB) $(ZB[k].el).style.display = show && k === z ? 'flex' : 'none';
   if (show) { try { $('pgZone').style.top = Math.round($('top').getBoundingClientRect().bottom + 8) + 'px'; } catch (e) { } }
 }, 700);
+// one banner inside the store card, the search screen and the Places menu — asked for the first time that screen opens
+const SHEET_ADS = { card: 'pgCard', searchSheet: 'pgSearch', placesSheet: 'pgPlaces' }, SHEET_ASKED = {};
+function sheetAd(id) {
+  const el = SHEET_ADS[id], A = pga(); if (!el || !A || SHEET_ASKED[el]) return; SHEET_ASKED[el] = true;
+  try { A.requestPageAd({ el, type: 'banner_4', sizes: [[320, 50], [300, 50], [320, 100]] }).then(b => { b && b.addEventListener && b.addEventListener('empty', () => { $(el).innerHTML = ''; }); }).catch(() => { }); } catch (e) { }
+}
+setInterval(() => { for (const id in SHEET_ADS) if ($(id).classList.contains('open')) sheetAd(id); }, 600);
 async function loadJobsBanner() {
   const A = pga(); if (!A || ADS.banner) return; ADS.banner = true;
   try { const b = await A.requestPageAd({ el: 'pgBanner1', type: 'banner_1', sizes: [[320, 100], [320, 50], [300, 50], 'fluid'] }); b && b.addEventListener && b.addEventListener('empty', () => { $('pgBanner1').style.minHeight = '0'; }); } catch (e) { }
