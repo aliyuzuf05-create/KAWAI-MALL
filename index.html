@@ -61,6 +61,8 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 .round.big{width:76px;height:76px;font-size:30px;background:var(--pink);color:#fff;box-shadow:0 4px 0 #c2207a,0 4px 14px rgba(0,0,0,.2)}
 .pgSheetAd{margin:8px auto 0;width:320px;max-width:100%;display:flex;justify-content:center}
 .pgSheetAd:empty{margin:0}
+#bHuntHint{left:50%;transform:translateX(-50%);bottom:214px;display:none;font-size:14px;padding:7px 14px}
+.tryAd{margin-top:4px;border:0;border-radius:10px;padding:4px 8px;font:800 12px 'Baloo 2',system-ui,sans-serif;background:#fff3c4;color:#7a4a00;box-shadow:0 2px 0 #f0d27a}
 #pgZone{left:50%;transform:translateX(-50%);top:250px;z-index:9;display:none;justify-content:center;pointer-events:auto;max-width:96vw}
 #pgZone>div{min-height:50px;width:320px;max-width:96vw;justify-content:center}
 #hint{z-index:11;left:50%;transform:translateX(-50%);bottom:170px;background:rgba(58,16,48,.82);color:#fff;padding:6px 14px;border-radius:99px;font-weight:700;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
@@ -149,6 +151,7 @@ input.search:focus{border-color:var(--pink)}
   <button class="round big" id="bDrive" title="Drive">🚗</button>
 </div>
 <div id="pgZone" class="hud"><div id="pgBanner2" style="display:none"></div><div id="pgBanner3" style="display:none"></div></div>
+<button id="bHuntHint" class="hud btn pink">💡 Hint — watch a video</button>
 <div id="hint" class="hud"></div>
 <div id="toast" class="hud"></div>
 
@@ -1491,6 +1494,8 @@ function renderShop(s) {
     d.querySelector('.pe').textContent = e; d.querySelector('.pn').textContent = name;
     const b = d.querySelector('button'); b.textContent = (kind === 'eat' ? '😋 ' : kind === 'movie' ? '🎬 ' : kind === 'bowl' ? '🎳 ' : (kind && kind.startsWith('pet-')) ? '💖 ' : '🛒 ') + price + '🪙';
     b.onclick = () => buy(s, e, name, price, kind); box.appendChild(d);
+    { const pet = kind && kind.startsWith('pet-'), wk = !kind && W_MAP[name];
+      if ((pet && !ECON.pet) || (wk && !ownedWear().has(wk))) { const t = document.createElement('button'); t.className = 'tryAd'; t.textContent = '🎬 Free 3 hrs'; t.onclick = () => showRewarded(() => startTrial(pet ? 'pet' : 'w_' + wk, pet ? kind.slice(4) : null, name)); d.appendChild(t); } }
   });
 }
 function buy(s, e, name, price, kind) {
@@ -1499,7 +1504,7 @@ function buy(s, e, name, price, kind) {
   if (kind === 'eat') { ECON.energy = Math.min(100, ECON.energy + 30); sfx('eat'); missionTick('eat'); toast('😋 ' + name + ' — yummy! ⚡ +30'); }
   else if (kind === 'movie') { sfx('buy'); closeSheets(); startMovie(); }
   else if (kind === 'bowl') { sfx('buy'); closeSheets(); startBowling(); }
-  else if (kind && kind.startsWith('pet-')) { ECON.pet = kind.slice(4); sfx('buy'); closeSheets(); PETPOS.copy(player.pos); toast((ECON.pet === 'cat' ? '🐱 ' : '🐶 ') + 'Your new friend will follow you! 💖'); }
+  else if (kind && kind.startsWith('pet-')) { if (ECON.trials) delete ECON.trials.pet; ECON.pet = kind.slice(4); sfx('buy'); closeSheets(); PETPOS.copy(player.pos); toast((ECON.pet === 'cat' ? '🐱 ' : '🐶 ') + 'Your new friend will follow you! 💖'); }
   else { ECON.bag.unshift({ e, name, shop: s.n, u: s.u, price }); ECON.bag = ECON.bag.slice(0, 200); sfx('buy'); { const wk = W_MAP[name]; if (wk) { ECON.wear = ECON.wear || {}; ECON.wear[wk] = true; applyLook(); setTimeout(() => toast('👤 ' + name + ' — wearing it now! (change in 👤)'), 1500); } } toast('🛍️ ' + name + ' bought! It’s in your bag 🎒'); }
   saveEcon(true); updateWallet();
 }
@@ -1516,9 +1521,11 @@ $('bBag').onclick = openBag;
 /* ---- taxi fares in the Places menu ---- */
 function fareTo(pl) { if (pl.estate) return 40; const P = player.drive ? car.pos : player.pos; return Math.round(10 + Math.hypot(pl.px - P.x, pl.pz - P.z) / 15); }
 function fadeTo(text, fn) { const f = $('fade'); f.textContent = text; f.style.opacity = 1; setTimeout(() => { fn(); setTimeout(() => f.style.opacity = 0, 350); }, 650); }
+let FREE_TAXI = false;
 function renderPlaces() {
   const pl = $('placeList'); pl.innerHTML = '';
-  PLACES.forEach(p => { const fare = fareTo(p); const b = document.createElement('button'); b.className = 'btn'; b.textContent = p.name + '  •  🚕 ' + fare + '🪙'; b.onclick = () => { if (!pay(fare)) return; closeSheets(); sfx('buy'); fadeTo('🚕 Taking a taxi…', () => { teleport(p.px, p.pz, p.tx, p.tz); visit(p); }); }; pl.appendChild(b); });
+  { const f = document.createElement('button'); f.className = 'btn pink'; f.style.gridColumn = '1 / -1'; if (FREE_TAXI) { f.textContent = '🎁 Your next taxi ride is FREE — pick a place!'; f.disabled = true; } else { f.textContent = '🎬 Watch a video → 🚕 free taxi ride'; f.onclick = () => showRewarded(() => { FREE_TAXI = true; toast('🎁 Free taxi! Pick any place'); setTimeout(renderPlaces, 400); }); } pl.appendChild(f); }
+  PLACES.forEach(p => { const fare = FREE_TAXI ? 0 : fareTo(p); const b = document.createElement('button'); b.className = 'btn'; b.textContent = p.name + '  •  🚕 ' + (FREE_TAXI ? 'FREE 🎁' : fare + '🪙'); b.onclick = () => { if (FREE_TAXI) FREE_TAXI = false; else if (!pay(fare)) return; closeSheets(); sfx('buy'); fadeTo('🚕 Taking a taxi…', () => { teleport(p.px, p.pz, p.tx, p.tz); visit(p); }); }; pl.appendChild(b); });
   openSheet('placesSheet');
 }
 function visit(p) { if (!ECON.visited[p.name]) { ECON.visited[p.name] = 1; earn(25, 'New place found: ' + p.name); missionTick('visit'); } }
@@ -2106,7 +2113,7 @@ function buildWearables(g) {
   WEAR.shirt = null;
   applyLook();
 }
-function ownedWear() { const s = new Set(); for (const it of ECON.bag) { const k = W_MAP[it.name]; if (k) s.add(k); } return s; }
+function ownedWear() { const s = new Set(); for (const it of ECON.bag) { const k = W_MAP[it.name]; if (k) s.add(k); } for (const t in (ECON.trials || {})) if (t.startsWith('w_') && ECON.trials[t] > Date.now()) s.add(t.slice(2)); return s; }
 function applyLook() {
   const L = ECON.look = Object.assign({ skin: 1, hair: 0, top: 0, legs: 0, long: false }, ECON.look || {});
   const P = player.parts; if (!P) return;
@@ -3181,6 +3188,30 @@ function sheetAd(id) {
   try { A.requestPageAd({ el, type: 'banner_4', sizes: [[320, 50], [300, 50], [320, 100]] }).then(b => { b && b.addEventListener && b.addEventListener('empty', () => { $(el).innerHTML = ''; }); }).catch(() => { }); } catch (e) { }
 }
 setInterval(() => { for (const id in SHEET_ADS) if ($(id).classList.contains('open')) sheetAd(id); }, 600);
+// free 3-hour try of a pet or a wearable, paid for with a rewarded video
+function startTrial(key, petKind, name) {
+  ECON.trials = ECON.trials || {}; ECON.trials[key] = Date.now() + 3 * 3600e3;
+  if (key === 'pet') { ECON.pet = petKind; PETPOS.copy(player.pos); toast((petKind === 'cat' ? '🐱 ' : '🐶 ') + 'Your free friend is here for 3 hours! 💖'); }
+  else { ECON.wear = ECON.wear || {}; ECON.wear[key.slice(2)] = true; applyLook(); toast('👤 ' + name + ' — free for 3 hours!'); }
+  saveEcon(true);
+}
+setInterval(() => {
+  const T = ECON.trials; if (!T) return; let ch = false;
+  for (const k in T) if (T[k] <= Date.now()) {
+    delete T[k]; ch = true;
+    if (k === 'pet') { ECON.pet = null; toast('⏰ Your free pet time is over — adopt one in a pet shop to keep it 💖'); }
+    else { applyLook(); toast('⏰ Free try is over — buy it in the shop to keep it 🛍️'); }
+  }
+  if (ch) saveEcon(true);
+}, 20000);
+// treasure hunt: watch a video, the yellow light shows the current clue's spot for 25 seconds
+const HH = { until: 0 };
+$('bHuntHint').onclick = () => showRewarded(() => {
+  if (!JOB || JOB.type !== 'hunt') return; const i = JOB.i;
+  beam.position.set(JOB.tx, 35, JOB.tz); beam.visible = true; HH.until = Date.now() + 25000; toast('💡 Follow the yellow light!');
+  setTimeout(() => { if (JOB && JOB.type === 'hunt' && JOB.i === i) beam.visible = false; }, 25000);
+});
+setInterval(() => { let on = false; try { on = !!(JOB && JOB.type === 'hunt') && Date.now() > HH.until && !busyScreen(); } catch (e) { } $('bHuntHint').style.display = on ? 'block' : 'none'; }, 700);
 async function loadJobsBanner() {
   const A = pga(); if (!A || ADS.banner) return; ADS.banner = true;
   try { const b = await A.requestPageAd({ el: 'pgBanner1', type: 'banner_1', sizes: [[320, 100], [320, 50], [300, 50], 'fluid'] }); b && b.addEventListener && b.addEventListener('empty', () => { $('pgBanner1').style.minHeight = '0'; }); } catch (e) { }
