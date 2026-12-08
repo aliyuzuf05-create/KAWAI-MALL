@@ -59,6 +59,8 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 .round{width:64px;height:64px;border-radius:50%;border:0;font-size:26px;background:rgba(255,255,255,.95);box-shadow:0 4px 0 #f3b5d4,0 4px 14px rgba(0,0,0,.2);cursor:pointer}
 .round.on{background:#ffe066}
 .round.big{width:76px;height:76px;font-size:30px;background:var(--pink);color:#fff;box-shadow:0 4px 0 #c2207a,0 4px 14px rgba(0,0,0,.2)}
+#pgZone{left:50%;transform:translateX(-50%);top:250px;z-index:9;display:none;justify-content:center;pointer-events:auto;max-width:96vw}
+#pgZone>div{min-height:50px;width:320px;max-width:96vw;justify-content:center}
 #hint{z-index:11;left:50%;transform:translateX(-50%);bottom:170px;background:rgba(58,16,48,.82);color:#fff;padding:6px 14px;border-radius:99px;font-weight:700;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
 #toast{left:50%;top:70px;transform:translateX(-50%);background:#fff;padding:8px 16px;border-radius:14px;font-weight:800;box-shadow:0 6px 20px rgba(120,0,60,.25);opacity:0;transition:opacity .3s;pointer-events:none;max-width:90vw;text-align:center}
 .sheet{position:fixed;z-index:30;left:0;right:0;bottom:0;max-height:78vh;background:#fff;border-radius:24px 24px 0 0;box-shadow:0 -8px 30px rgba(120,0,60,.25);padding:14px 16px calc(16px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .28s ease;display:flex;flex-direction:column}
@@ -144,6 +146,7 @@ input.search:focus{border-color:var(--pink)}
   <button class="round" id="bRun" title="Run">🏃</button>
   <button class="round big" id="bDrive" title="Drive">🚗</button>
 </div>
+<div id="pgZone" class="hud"><div id="pgBanner2" style="display:none"></div><div id="pgBanner3" style="display:none"></div></div>
 <div id="hint" class="hud"></div>
 <div id="toast" class="hud"></div>
 
@@ -1280,7 +1283,7 @@ function renderResults() {
     const d = document.createElement('div'); d.className = 'item';
     d.innerHTML = `<div class="e"></div><div><b></b><span></span></div>`;
     d.querySelector('.e').textContent = s.e; d.querySelector('b').textContent = s.n; d.querySelector('span').textContent = '@' + s.u + ' • Lane ' + (s.k + 1) + (isLocked(s) ? ' • 🔒 LOCKED — comment CLAIM' : (s.nw ? ' • 🆕' : ''));
-    d.onclick = () => goToStore(s); out.appendChild(d);
+    d.onclick = () => adThen(() => goToStore(s)); out.appendChild(d);
   }
   if (q && !list.length && !out.children.length) out.innerHTML = '<div class="muted" style="padding:10px">No store with that ID yet. Comment on the reel to get one! 💖</div>';
 }
@@ -3111,12 +3114,12 @@ async function loadRewarded() {
   if (!(await waitReady(ad, 30000)) && ADS.rw === ad) { ADS.rw = null; ADS.rwReady = false; setTimeout(loadRewarded, 60000); return; }
   if (ADS.rw === ad) ADS.rwReady = true;
 }
-function playOOP(ad, onReward) {
-  ADS.busy = true; let got = false;
+function playOOP(ad, onReward, onDone) {
+  ADS.busy = true; let got = false; let done = false; const fin = () => { if (done) return; done = true; if (onDone) try { onDone(); } catch (e) { } };
   ad.addEventListener('rewarded', () => { if (got) return; got = true; try { onReward && onReward(); } catch (e) { } });
-  ad.addEventListener('closed', () => { ADS.busy = false; adPause(false); ADS.lastInt = Date.now(); if (onReward && !got) toast('🎬 Watch the whole video to get the coins'); if (onReward) setTimeout(loadRewarded, 1500); });
+  ad.addEventListener('closed', () => { ADS.busy = false; adPause(false); fin(); ADS.lastInt = Date.now(); if (onReward && !got) toast('🎬 Watch the whole video to get the coins'); if (onReward) setTimeout(loadRewarded, 1500); });
   if (onReward) closeSheets(); adPause(true);
-  try { ad.show(); } catch (e) { ADS.busy = false; adPause(false); if (onReward) setTimeout(loadRewarded, 1500); }
+  try { ad.show(); } catch (e) { ADS.busy = false; adPause(false); fin(); if (onReward) setTimeout(loadRewarded, 1500); }
 }
 async function showRewarded(onReward) {
   if (ADS.busy) return;
@@ -3135,6 +3138,37 @@ async function afterBreak() {
   const ad = await getAd('interstitial');
   if (ad && await waitReady(ad, 6000)) setTimeout(() => { if (!ADS.busy) playOOP(ad, null); }, 1500); // let the player see their coins first
 }
+// video ad when a player picks a store from search: after 20 s of play, then at most once every 2 minutes (shared with the other full-screen ads)
+async function adThen(go) {
+  const now = Date.now();
+  if (!pga() || ADS.busy || now - ADS.start < 20000 || now - ADS.lastInt < 120000) return go();
+  ADS.busy = true; toast('🎬 Short ad, then going to the store…');
+  const ad = await getAd('interstitial'); const ok = ad && await waitReady(ad, 3000);
+  ADS.busy = false;
+  if (!ok) return go();
+  ADS.lastInt = Date.now(); closeSheets(); playOOP(ad, null, go);
+}
+// banners on screen while the player is near the Lucky Wall, or outside at the entrance / road where the game starts
+const ZB = { e: { el: 'pgBanner2', type: 'banner_2', asked: false, empty: false }, l: { el: 'pgBanner3', type: 'banner_3', asked: false, empty: false } };
+function zoneNow() {
+  const p = player.pos; if (!p || player.floor2 || player.home || player.bus) return null;
+  if (Math.hypot(p.x - LW.x, p.z - (LW.z + 14)) < 34) return 'l';
+  if (p.z > 212 && p.z < 575 && Math.abs(p.x) < 70) return 'e';
+  return null;
+}
+function busyScreen() { return ADS.busy || !!document.querySelector('.sheet.open') || MOVIE.on || CRK.on || MG.on || $('loading').style.display !== 'none'; }
+async function askZone(z) {
+  const A = pga(), b = ZB[z]; if (!A || b.asked) return; b.asked = true;
+  try { const ad = await A.requestPageAd({ el: b.el, type: b.type, sizes: [[320, 50], [300, 50], [320, 100]] }); ad && ad.addEventListener && ad.addEventListener('empty', () => { b.empty = true; }); } catch (e) { b.empty = true; }
+}
+setInterval(() => {
+  let z = null; try { z = busyScreen() ? null : zoneNow(); } catch (e) { }
+  if (z && !ZB[z].asked) askZone(z);
+  const show = z && ZB[z].asked && !ZB[z].empty;
+  $('pgZone').style.display = show ? 'flex' : 'none';
+  for (const k in ZB) $(ZB[k].el).style.display = show && k === z ? 'flex' : 'none';
+  if (show) { try { $('pgZone').style.top = Math.round($('top').getBoundingClientRect().bottom + 8) + 'px'; } catch (e) { } }
+}, 700);
 async function loadJobsBanner() {
   const A = pga(); if (!A || ADS.banner) return; ADS.banner = true;
   try { const b = await A.requestPageAd({ el: 'pgBanner1', type: 'banner_1', sizes: [[320, 100], [320, 50], [300, 50], 'fluid'] }); b && b.addEventListener && b.addEventListener('empty', () => { $('pgBanner1').style.minHeight = '0'; }); } catch (e) { }
