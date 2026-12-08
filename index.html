@@ -1238,6 +1238,7 @@ $('bJump').onclick = () => jump();
 $('bDrive').onclick = () => toggleDrive();
 function jump() { if (!player.drive && player.pos.y <= (ROOF.on ? ROOF.y : 0) + 0.001) player.vy = 11; }
 function toggleDrive() {
+  if (player.home === 'estate') { toast('🚶 Kawaii Villas is walk-only — enjoy the gardens 🌷'); return; }
   if (player.home) { toast('🏠 You can’t drive inside your home 😄'); return; }
   if (!player.drive && (player.floor2 || ROOF.on)) { toast('🛗 No cars upstairs — take the escalator down first'); return; }
   if (player.drive) { player.drive = false; player.pos.set(car.pos.x + Math.cos(car.h) * 3.5, 0, car.pos.z - Math.sin(car.h) * 3.5); resolve(player.pos, 0.8); car.v = 0; $('bDrive').textContent = '🚗'; toast('🚶 Walking'); return; }
@@ -1265,6 +1266,7 @@ function renderResults() {
   $('qinfo').textContent = q ? `${list.length} match${list.length === 1 ? "" : "es"}` : `${REAL} stores in ${CONFIG.mallName} • most-liked first`;
   if (!q || 'kutty kawaii'.includes(q) || q.includes('kutty') || q.includes('kawaii')) { const d = document.createElement('div'); d.className = 'item'; d.innerHTML = '<div class="e">💖</div><div><b>Kutty Kawaii — Official Store</b><span>@kutty_kawaii • real shop</span></div>'; d.onclick = () => { closeSheets(); teleport(KK.x - KK.w / 2 - 10, KK.z, KK.x, KK.z); setTimeout(openKK, 250); }; out.appendChild(d); }
   for (const sp of SPECIALS) if (q && (sp.u.toLowerCase().includes(q) || 'football stadium'.includes(q) || q.includes('foot'))) { const d = document.createElement('div'); d.className = 'item'; d.innerHTML = '<div class="e">⚽</div><div><b>⚽ Football Stadium</b><span></span></div>'; d.querySelector('span').textContent = '@' + sp.u + '’s idea • in the city'; d.onclick = () => { closeSheets(); teleport(FOOT.x, FOOT.z - 105, FOOT.x, FOOT.z); setTimeout(openStadium, 300); }; out.appendChild(d); }
+  for (const v of VILLAS) if (q && ((v.u && v.u.toLowerCase().includes(q)) || v.n.toLowerCase().includes(q) || 'villa'.includes(q) && q.length > 2)) { const d = document.createElement('div'); d.className = 'item'; d.innerHTML = '<div class="e"></div><div><b></b><span></span></div>'; d.querySelector('.e').textContent = '🏡'; d.querySelector('b').textContent = v.n; d.querySelector('span').textContent = (v.u ? '@' + v.u + '’s villa' : '🔒 free villa') + ' • Kawaii Villas'; d.onclick = () => goVilla(v); out.appendChild(d); }
   for (const g of GIFTS) if (q && (g.u.toLowerCase().includes(q) || g.n.toLowerCase().includes(q) || g.t.includes(q))) { const d = document.createElement('div'); d.className = 'item'; d.innerHTML = '<div class="e"></div><div><b></b><span></span></div>'; d.querySelector('.e').textContent = g.e; d.querySelector('b').textContent = g.n; d.querySelector('span').textContent = '@' + g.u + '’s ' + g.k + ' • in the city 🏙️'; d.onclick = () => goGift(g); out.appendChild(d); }
   for (const s of list.slice(0, 60)) {
     const d = document.createElement('div'); d.className = 'item';
@@ -1315,7 +1317,7 @@ $('lPick').onclick = () => { const pool = STORES.filter(s => !s.vacant && !lucky
 $('lClear').onclick = () => { lucky = []; drawLucky(); renderLucky(); };
 $('lGo').onclick = () => { closeSheets(); teleport(LW.x, LW.z + 22, LW.x, LW.z); };
 function teleport(px, pz, tx, tz) {
-  player.floor2 = px > 1500; ROOF.on = false; player.home = false; player.bus = null; if (player.boat) { player.boat = false; BOATRIDE.on = false; }
+  player.floor2 = px > 1500; ROOF.on = false; player.home = px < -2000 ? 'estate' : false; player.bus = null; if (player.boat) { player.boat = false; BOATRIDE.on = false; }
   if (player.drive) { player.drive = false; $('bDrive').textContent = '🚗'; }
   player.pos.set(px, 0, pz); player.vy = 0; const fx = tx - px, fz = tz - pz; cam.yaw = Math.atan2(-fx, -fz); player.mesh.rotation.y = Math.atan2(fx, fz);
   updateCamera(1, true);
@@ -1494,7 +1496,7 @@ function openBag() {
 $('bBag').onclick = openBag;
 
 /* ---- taxi fares in the Places menu ---- */
-function fareTo(pl) { const P = player.drive ? car.pos : player.pos; return Math.round(10 + Math.hypot(pl.px - P.x, pl.pz - P.z) / 15); }
+function fareTo(pl) { if (pl.estate) return 40; const P = player.drive ? car.pos : player.pos; return Math.round(10 + Math.hypot(pl.px - P.x, pl.pz - P.z) / 15); }
 function fadeTo(text, fn) { const f = $('fade'); f.textContent = text; f.style.opacity = 1; setTimeout(() => { fn(); setTimeout(() => f.style.opacity = 0, 350); }, 650); }
 function renderPlaces() {
   const pl = $('placeList'); pl.innerHTML = '';
@@ -1548,9 +1550,11 @@ function updateCtx() {
   if (Math.hypot(P.x - 6040, P.z - 196) < 6) return setCtx('⬇️ 3rd floor', () => fadeTo('⬇️ 3rd floor…', () => teleport(4000, 186, 4000, 150)));
   giftNear(P);
   if (!player.drive && inRect(P, CINE)) return setCtx('🎬 Watch a movie • 80🪙', () => { if (pay(80)) { sfx('buy'); startMovie(); } });
+  if (player.home === 'estate') return estateCtx(P);
+  if (!player.drive && !player.home && Math.hypot(P.x - EST.gate.x, P.z - (EST.gate.z + 5)) < 9) return setCtx('🏡 Kawaii Villas • Paheli winners', enterEstate);
   if (player.home === 'villa') { if (Math.hypot(P.x - VILLA.x, P.z - (VILLA.z + 21)) < 5) return setCtx('🚪 Go outside', leaveVilla); return setCtx('🏡 My villa', () => toast('🏡 Your dream villa 💖')); }
   if (!player.drive && !player.home && d(VILLA.door) < 10) return ECON.villa ? setCtx('🏡 Go into my villa', enterVilla) : setCtx('🏡 Buy a villa • ' + VILLA.price + '🪙', buyVilla);
-  if (player.home) { if (Math.hypot(P.x - HOME.x, P.z - (HOME.z + 11)) < 4) return setCtx('🚪 Go outside', leaveHome); return setCtx('🛋️ Decorate home', renderHomeShop); }
+  if (player.home === true) { if (Math.hypot(P.x - HOME.x, P.z - (HOME.z + 11)) < 4) return setCtx('🚪 Go outside', leaveHome); return setCtx('🛋️ Decorate home', renderHomeShop); }
   if (!player.drive && d(HOME.door) < 10) return ECON.home ? setCtx('🏠 Go into my home', enterHome) : setCtx('🏠 Buy a flat • 3000🪙', buyHome);
   if (!player.drive && d({ x: FOOT.x, z: FOOT.z - 100 }) < 30) return setCtx('⚽ Penalty shootout', startPenalty);
   if (!player.drive && Math.abs(P.x) < 30 && P.z > 735) return setCtx('🚤 Boat ride • 30🪙', startBoat);
@@ -1667,7 +1671,7 @@ function buildBeam() { beam = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.4
 const realStores = () => STORES.filter(s => !s.vacant);
 function setTarget(x, z, text) { JOB.tx = x; JOB.tz = z; JOB.text = text; beam.position.set(x, 35, z); beam.visible = true; }
 function endJob(msg) { JOB = null; if (beam) beam.visible = false; $('hint').style.opacity = 0; if (msg) toast(msg); }
-function randomPlace(farFrom) { const list = PLACES.filter(p => !farFrom || Math.hypot(p.px - farFrom.x, p.pz - farFrom.z) > 150); return list[Math.floor(Math.random() * list.length)]; }
+function randomPlace(farFrom) { const list = PLACES.filter(p => !p.estate && (!farFrom || Math.hypot(p.px - farFrom.x, p.pz - farFrom.z) > 150)); return list[Math.floor(Math.random() * list.length)]; }
 function startDelivery() {
   JOB = { type: 'delivery', stage: 'pickup' };
   setTarget(KK.x - KK.w / 2 - 4, KK.z, '📦 Pick up the parcel at the Kutty Kawaii store'); closeSheets(); toast('📦 Delivery job started! Follow the yellow light');
@@ -2137,6 +2141,182 @@ function buildVilla() {
 function enterVilla() { teleport(VILLA.x - 2, VILLA.z + 10, VILLA.x - 2, VILLA.z - 10); player.home = 'villa'; cam.dist = 20; cam.pitch = 0.75; toast('🏡 Welcome to your own villa!'); }
 function leaveVilla() { player.home = false; teleport(VILLA.door.x, VILLA.door.z + 6, VILLA.door.x, VILLA.door.z + 40); cam.dist = 15; cam.pitch = 0.42; }
 function buyVilla() { if (!pay(VILLA.price)) return; ECON.villa = true; saveEcon(true); sfx('buy'); toast('🎉 Congratulations! You now own a villa 🏡'); if (!PLACES.find(p => p.villa)) PLACES.push({ name: '🏡 My villa', px: VILLA.door.x, pz: VILLA.door.z + 6, tx: VILLA.door.x, tz: VILLA.door.z, villa: true }); enterVilla(); }
+/* ---- 🏡 KAWAII VILLAS: a separate estate (outside the city) for the paheli winners — 10 round European villas ---- */
+const EST = { x: -3200, z: 0, R: 270, ring: 150, wr: 34, gate: { x: -655, z: 452 } };
+const PAHELI = 'Kiski aankh hai, par dekh nahi sakti?';
+// u = winner's Instagram ID ('' = villa still free), ans = their correct answer. To give a villa, just fill u + ans.
+const VILLAS = [
+  { n: 'Villa Rosa', u: 'tanuu_0409_', ans: 'Coconut (nariyal) 🥥' },
+  { n: 'Villa Bella Luna', u: '', ans: '' },
+  { n: 'Château Lavande', u: '', ans: '' },
+  { n: 'Villa Sole', u: '', ans: '' },
+  { n: 'Villa Azzurra', u: '', ans: '' },
+  { n: 'Maison Pêche', u: '', ans: '' },
+  { n: 'Villa Verde', u: '', ans: '' },
+  { n: 'Castello Mini', u: '', ans: '' },
+  { n: 'Villa Coral', u: '', ans: '' },
+  { n: 'Villa Perla', u: '', ans: '' },
+];
+// every villa has its own look: body colour, roof shape, floors, columns, towers, wall style, garden
+const VSTY = [
+  { body: '#ffd6e0', trim: '#ffffff', roof: 'cone', rc: '#c8553d', fl: 2, r: 10, cols: 12, tur: 0, wall: 'rail', wc: '#ffffff', lawn: '#9fdc7c', pool: 1, ex: 'fountain', sign: '#ff4fa3' },
+  { body: '#ffffff', trim: '#1e88e5', roof: 'dome', rc: '#1e88e5', fl: 2, r: 9, cols: 0, tur: 0, wall: 'stone', wc: '#f3f3f3', lawn: '#b5e48c', pool: 1, ex: 'bougain', wing: 1, sign: '#1e88e5' },
+  { body: '#e1d5f5', trim: '#7e57c2', roof: 'cone', rc: '#5e548e', fl: 2, r: 10, cols: 0, tur: 4, wall: 'stone', wc: '#cfc6e8', lawn: '#a8d5a2', ex: 'lavender', sign: '#7e57c2' },
+  { body: '#fff1a8', trim: '#ffffff', roof: 'tiers', rc: '#d2691e', fl: 3, r: 12, cols: 0, tur: 0, wall: 'hedge', wc: '#5aa34a', lawn: '#9fdc7c', pool: 1, ex: 'statue', sign: '#f4a100' },
+  { body: '#bfe6ff', trim: '#ffffff', roof: 'dome', rc: '#ffffff', fl: 2, r: 11, cols: 10, tur: 2, wall: 'rail', wc: '#90caf9', lawn: '#a5d98a', pool: 1, ex: 'gazebo', sign: '#29b6f6' },
+  { body: '#ffd8b8', trim: '#8d6e63', roof: 'cone', rc: '#6d4c41', fl: 2, r: 10, cols: 0, tur: 1, wall: 'hedge', wc: '#4f9a44', lawn: '#b5e48c', ex: 'fountain', balc: 1, sign: '#ff8a65' },
+  { body: '#d8f3dc', trim: '#ffffff', roof: 'dome', rc: '#4db6ac', fl: 1, r: 10, cols: 16, tur: 0, wall: 'stone', wc: '#e8f5e9', lawn: '#95d5b2', pool: 1, ex: 'statue', sign: '#26a69a' },
+  { body: '#cfc8bd', trim: '#8d8172', roof: 'crown', rc: '#b23a48', fl: 2, r: 11, cols: 0, tur: 4, wall: 'stone', wc: '#a89f91', lawn: '#9fd18a', ex: 'flags', sign: '#8d6e63' },
+  { body: '#ffb4a2', trim: '#ffffff', roof: 'onion', rc: '#ffd166', fl: 2, r: 9, cols: 8, tur: 0, wall: 'rail', wc: '#ffe5d9', lawn: '#a5d98a', pool: 1, ex: 'gazebo', sign: '#ff6f61' },
+  { body: '#fdfcf7', trim: '#d4af37', roof: 'dome', rc: '#e6c25a', fl: 2, r: 11, cols: 14, tur: 0, wall: 'rail', wc: '#fff8e1', lawn: '#9fdc7c', pool: 1, ex: 'fountain', wing: 2, sign: '#c9a227' },
+];
+function estTree(B, x, z, s = 1, cyp = false) {
+  if (cyp) { B.cyl(x, 1, z, 0.35 * s, 2, '#6d4c41'); B.cone(x, 2 + 4.5 * s, z, 1.5 * s, 9 * s, '#2e6b3a'); }
+  else { B.cyl(x, 1.6 * s, z, 0.5 * s, 3.2 * s, '#795548'); B.sph(x, 4.6 * s, z, 2.8 * s, '#5bab4b'); B.sph(x + 1.2 * s, 5.6 * s, z - 0.6 * s, 1.8 * s, '#6cbf58'); }
+}
+function buildRoundVilla(v, i, vx, vz, f) {
+  const st = VSTY[i], B = city, Wr = EST.wr, cf = Math.cos(f), sf = Math.sin(f);
+  const W = (lx, lz) => [vx + lx * cf + lz * sf, vz - lx * sf + lz * cf];
+  const bx = (lx, y, lz, w, h, d, c, ry = 0) => { const [x, z] = W(lx, lz); B.box(x, y, z, w, h, d, c, f + ry); };
+  const cy = (lx, y, lz, r, h, c) => { const [x, z] = W(lx, lz); B.cyl(x, y, z, r, h, c); };
+  const sp = (lx, y, lz, r, c, sy = 1) => { const [x, z] = W(lx, lz); B.sph(x, y, z, r, c, sy); };
+  const co = (lx, y, lz, r, h, c) => { const [x, z] = W(lx, lz); B.cone(x, y, z, r, h, c); };
+  const cl = (lx, lz, w, d) => { const [x, z] = W(lx, lz); addCol(x, z, w, d); };
+  const pol = (a, r, bz = 0) => [r * Math.sin(a), bz + r * Math.cos(a)];
+  // lawn + garden path
+  cy(0, 0.07, 0, Wr, 0.1, st.lawn);
+  const bz = -6, r = st.r, fh = 7;
+  bx(0, 0.14, (bz + r + Wr) / 2, 3.4, 0.08, Wr - (bz + r), '#efe3d0');
+  // ---- round compound wall with a gate facing the plaza ----
+  const N = 32, step = Math.PI * 2 / N, seg = 2 * Math.PI * Wr / N * 1.05;
+  for (let j = 0; j < N; j++) {
+    let a = (j + 0.5) * step; if (a > Math.PI) a -= Math.PI * 2; if (Math.abs(a) < step) continue;
+    const [lx, lz] = pol(a, Wr);
+    if (st.wall === 'stone') { bx(lx, 1.6, lz, seg, 3.2, 0.9, st.wc, a); bx(lx, 3.35, lz, seg, 0.3, 1.2, st.trim, a); }
+    else if (st.wall === 'hedge') { bx(lx, 1.3, lz, seg, 2.6, 1.6, st.wc, a); if (j % 2) sp(lx, 2.7, lz, 0.5, j % 4 === 1 ? '#ff80ab' : '#fff176'); }
+    else { bx(lx, 0.6, lz, seg, 1.2, 0.8, st.wc, a); bx(lx, 2.3, lz, seg, 0.18, 0.25, st.trim, a); for (const o of [-0.25, 0.25]) { const [px, pz] = pol(a + o * step, Wr); cy(px, 1.7, pz, 0.08, 1.2, st.trim); } }
+    if (j % 4 === 0) { cy(lx, 1.9, lz, 0.75, 3.8, st.wc); sp(lx, 4.1, lz, 0.6, st.trim); }
+    cl(lx, lz, seg * 0.9, seg * 0.9);
+  }
+  // gate pillars + arch + name board (faces the plaza)
+  for (const s of [-1, 1]) { const [lx, lz] = pol(s * step, Wr); bx(lx, 2.8, lz, 1.6, 5.6, 1.6, st.trim); cy(lx, 6, lz, 0.9, 0.6, st.sign); sp(lx, 6.8, lz, 0.55, '#fff59d'); cl(lx, lz, 1.8, 1.8); }
+  bx(0, 7.4, Wr * Math.cos(step), 2 * Wr * Math.sin(step) + 1.6, 0.8, 1, st.sign);
+  const [sx, sz] = W(0, Wr * Math.cos(step) + 0.6);
+  const sg = label(['🏡 ' + v.n.toUpperCase(), v.u ? '👑 @' + v.u : '🔒 Next sahi jawab ka villa'], sx, 9.6, sz, 15, 3.6, '+z', st.sign, '#fff', { border: '#ffe066' }); sg.rotation.y = f;
+  // name board on a post in front of the gate
+  const [px, pz] = W(5.5, Wr + 3); B.cyl(px, 1.2, pz, 0.12, 2.4, '#8d6e63');
+  const nb = label(v.u ? ['@' + v.u, '✅ ' + v.ans] : ['🔒 KHALI VILLA', 'Paheli ka naya jawab do!'], px, 3.1, pz, 5.2, 1.9, '+z', '#ffffff', '#c2185b', { border: st.sign }); nb.rotation.y = f;
+  // ---- the round house ----
+  const tierR = k => r * (st.roof === 'tiers' ? 1 - 0.22 * k : 1 - 0.08 * k);
+  for (let k = 0; k < st.fl; k++) {
+    const rk = tierR(k), y0 = k * fh; cy(0, y0 + fh / 2, bz, rk, fh, st.body);
+    cy(0, y0 + fh - 0.2, bz, rk + 0.5, 0.5, st.trim);
+    if (st.roof === 'tiers' && k < st.fl - 1) cy(0, y0 + fh + 0.2, bz, rk + 1, 0.4, st.rc);
+    const nW = Math.max(6, Math.round(rk * 0.9));
+    for (let j = 0; j < nW; j++) {
+      let a = (j + 0.5) * Math.PI * 2 / nW; if (a > Math.PI) a -= Math.PI * 2; if (k === 0 && Math.abs(a) < 0.45) continue;
+      const [lx, lz] = pol(a, rk + 0.05, bz); bx(lx, y0 + 3.2, lz, 1.5, 2.3, 0.3, '#bfe6ff', a); bx(lx, y0 + 1.95, lz, 1.9, 0.25, 0.5, st.trim, a);
+      if (k > 0 && st.balc && j % 2) { const [qx, qz] = pol(a, rk + 0.9, bz); bx(qx, y0 + 1.5, qz, 2.6, 0.25, 1.4, st.trim, a); bx(qx, y0 + 2.1, qz + 0, 2.6, 0.9, 0.15, st.trim, a); }
+    }
+  }
+  bx(0, 1.9, bz + r + 0.05, 2.4, 3.8, 0.3, '#8d5a3c'); bx(0, 4.1, bz + r + 0.2, 3, 0.4, 0.7, st.trim);
+  bx(0, 0.25, bz + r + 1.3, 4.5, 0.5, 2, '#f5f5f5'); bx(0, 0.5, bz + r + 0.7, 4, 0.5, 1, '#f5f5f5');
+  if (st.cols) { for (let j = 0; j < st.cols; j++) { const a = (j + 0.5) * Math.PI * 2 / st.cols; const [lx, lz] = pol(a, r + 3, bz); cy(lx, fh / 2, lz, 0.45, fh, st.trim); }
+    cy(0, fh + 0.3, bz, r + 3.6, 0.6, st.trim); cy(0, 0.2, bz, r + 3.8, 0.3, '#eeeeee'); }
+  const top = st.fl * fh, tr = tierR(st.fl - 1);
+  if (st.roof === 'dome') { cy(0, top + 0.6, bz, tr * 0.92, 1.2, st.trim); sp(0, top + 1.2, bz, tr * 0.9, st.rc, 0.8); sp(0, top + 1.2 + tr * 0.72 + 0.5, bz, 0.6, '#ffd54f'); }
+  else if (st.roof === 'cone' || st.roof === 'tiers') { co(0, top + tr * 0.55, bz, tr + 1.3, tr * 1.1, st.rc); sp(0, top + tr * 1.1 + 0.3, bz, 0.45, '#ffd54f'); }
+  else if (st.roof === 'onion') { cy(0, top + 1, bz, tr * 0.7, 2, st.body); sp(0, top + 2 + tr * 0.75, bz, tr * 0.85, st.rc, 1.15); co(0, top + 2 + tr * 1.75 + 1, bz, 0.5, 2.4, '#ffd54f'); }
+  else if (st.roof === 'crown') {
+    for (let j = 0; j < 18; j++) { const a = j * Math.PI * 2 / 18; const [lx, lz] = pol(a, tr - 0.4, bz); bx(lx, top + 0.7, lz, 1.4, 1.4, 0.9, st.body, a); }
+    cy(0, top + 0.05, bz, tr - 0.3, 0.1, st.trim); cy(0, top + 4, bz, tr * 0.42, 8, st.body); co(0, top + 8 + 2.6, bz, tr * 0.42 + 0.8, 5.2, st.rc);
+  }
+  cl(0, bz, r * 1.5, r * 1.5);
+  // corner towers
+  const TA = { 1: [Math.PI / 2], 2: [1.1, -1.1], 4: [0.8, -0.8, 2.35, -2.35] }[st.tur] || [];
+  for (const a of TA) { const [lx, lz] = pol(a, tierR(0) - 0.3, bz), th = st.fl * fh + 3; cy(lx, th / 2, lz, 2.6, th, st.body); cy(lx, th, lz, 3, 0.4, st.trim); co(lx, th + 2.8, lz, 3.1, 5.6, st.rc);
+    for (let j = 0; j < 3; j++) { const wy = 2.5 + j * 4; if (wy < th - 1) bx(lx + 2.6 * Math.sin(a), wy, lz + 2.6 * Math.cos(a), 0.9, 1.6, 0.3, '#bfe6ff', a); }
+    if (st.ex === 'flags') { cy(lx, th + 7, lz, 0.08, 3, '#5d4037'); bx(lx + 0.9, th + 8, lz, 1.6, 1, 0.08, '#ff4fa3'); }
+    cl(lx, lz, 4.4, 4.4); }
+  // side wings
+  for (const s of st.wing === 2 ? [-1, 1] : st.wing === 1 ? [-1] : []) { const lx = s * (r + 5); cy(lx, 3, bz + 2, 5, 6, st.body); cy(lx, 5.9, bz + 2, 5.4, 0.4, st.trim); sp(lx, 6.2, bz + 2, 4.4, st.rc, 0.7);
+    for (const a of [0.5, -0.5, 1.6, -1.6]) { const [wx, wz] = pol(a, 5.05, bz + 2); bx(lx + wx, 3.3, wz, 1.3, 2, 0.3, '#bfe6ff', a); } cl(lx, bz + 2, 7, 7); }
+  // garden
+  if (st.pool) { cy(-17, 0.12, 15, 5.6, 0.2, '#ffffff'); cy(-17, 0.2, 15, 4.8, 0.15, '#4fc3f7'); for (const s of [-1, 1]) { bx(-17 + s * 2.5, 0.4, 22.5, 1.4, 0.4, 3, '#ffffff'); bx(-17 + s * 2.5, 0.75, 21.6, 1.4, 0.7, 0.3, st.sign); } }
+  if (st.ex === 'fountain') { cy(15, 0.4, 16, 3.4, 0.8, st.trim); cy(15, 0.85, 16, 2.9, 0.1, '#4fc3f7'); cy(15, 1.8, 16, 0.4, 2, st.trim); cy(15, 2.9, 16, 1.4, 0.3, st.trim); sp(15, 3.3, 16, 0.5, '#81d4fa'); cl(15, 16, 5, 5); }
+  if (st.ex === 'statue') { bx(15, 0.9, 16, 2.2, 1.8, 2.2, '#eeeeee'); cy(15, 3, 16, 0.5, 2.4, '#f5f5f5'); sp(15, 4.6, 16, 0.7, '#f5f5f5'); cl(15, 16, 2.4, 2.4); }
+  if (st.ex === 'gazebo') { const gx = -18, gz = -20; cy(gx, 0.2, gz, 3.6, 0.4, '#f5f5f5'); for (let j = 0; j < 6; j++) { const a = j * Math.PI / 3; cy(gx + 3 * Math.sin(a), 2, gz + 3 * Math.cos(a), 0.22, 3.6, st.trim); } sp(gx, 4, gz, 3.4, st.rc, 0.55); }
+  if (st.ex === 'lavender') for (let row = 0; row < 3; row++) for (let j = 0; j < 7; j++) sp(9 + j * 2, 0.6, 12 + row * 3, 0.7, row % 2 ? '#9575cd' : '#b39ddb', 0.8);
+  if (st.ex === 'bougain') for (let j = 0; j < 26; j++) { let a = (j + 0.5) * Math.PI * 2 / 26; if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 0.4) continue; const [lx, lz] = pol(a, Wr - 1.6); sp(lx, 3.4, lz, 1.1, j % 3 ? '#ec407a' : '#f48fb1'); }
+  for (let j = 0; j < 7; j++) { const a = Math.PI - 1.1 + j * 0.37, [lx, lz] = pol(a, Wr - 4); const [x, z] = W(lx, lz); estTree(B, x, z, 0.8, true); }
+  for (const [lx, lz] of [[-7, 26], [7, 26], [-6, 10], [6, 10]]) sp(lx, 0.7, lz, 1, j2col(lx + lz), 0.8);
+  // where to stand to read the card
+  const [gx, gz] = W(0, Wr + 7), [hx, hz] = W(0, bz); v.gx = gx; v.gz = gz; v.tx = hx; v.tz = hz; v.i = i;
+}
+function j2col(k) { return ['#ff80ab', '#fff176', '#ce93d8', '#ffab91'][Math.abs(Math.round(k)) % 4]; }
+function buildEstate() {
+  const { x: cx, z: cz, R } = EST, B = city;
+  const flat = (geo, col, y) => { const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: col })); m.rotation.x = -Math.PI / 2; m.position.set(cx, y, cz); scene.add(m); return m; };
+  flat(new THREE.CircleGeometry(R + 60, 64), '#a5d98a', 0.01);
+  flat(new THREE.RingGeometry(84, 98, 64), '#d9cbb8', 0.05);
+  flat(new THREE.CircleGeometry(40, 48), '#f6e7d8', 0.05); flat(new THREE.RingGeometry(30, 32, 48), '#ff9ec7', 0.07);
+  B.box(cx, 0.06, cz + (98 + R) / 2, 12, 0.08, R - 98, '#d9cbb8');
+  // plaza fountain
+  B.cyl(cx, 0.6, cz, 9, 1.2, '#ffffff'); B.cyl(cx, 1.25, cz, 8.2, 0.1, '#4fc3f7'); B.cyl(cx, 2.8, cz, 1, 3.4, '#ffffff'); B.cyl(cx, 4.6, cz, 3.6, 0.4, '#ffffff'); B.cyl(cx, 4.85, cz, 3.1, 0.1, '#81d4fa');
+  B.cyl(cx, 6, cz, 0.6, 2.2, '#ffffff'); B.sph(cx, 7.4, cz, 0.9, '#ff9ec7'); addCol(cx, cz, 14, 14);
+  // welcome + directory board facing the arrival avenue
+  solid(cx - 9, 4, cz + 46, 0.8, 8, 0.8, '#ffffff'); solid(cx + 9, 4, cz + 46, 0.8, 8, 0.8, '#ffffff');
+  label(['🏡 KAWAII VILLAS', '🧩 Paheli winners • 10 villas'], cx, 10, cz + 46.5, 22, 5, '+z', '#ff4fa3', '#fff', { border: '#ffe066' });
+  label(['🧩 “' + PAHELI + '”'].concat(VILLAS.map((v, i) => (i + 1) + '. ' + v.n + ' — ' + (v.u ? '@' + v.u : '🔒 khali'))), cx, 4.4, cz + 46.5, 17, 7, '+z', '#ffffff', '#6a1b9a', { border: '#ff4fa3' });
+  // the 10 villas around the plaza (a gap in the south for the avenue)
+  VILLAS.forEach((v, i) => {
+    const a = (18 + 36 * i) * Math.PI / 180, vx = cx + EST.ring * Math.sin(a), vz = cz - EST.ring * Math.cos(a), f = Math.atan2(cx - vx, cz - vz);
+    buildRoundVilla(v, i, vx, vz, f);
+    const rm = (98 + EST.ring - EST.wr) / 2; B.box(cx + rm * Math.sin(a), 0.07, cz - rm * Math.cos(a), 6, 0.08, EST.ring - EST.wr - 96, '#e6d8c4', f);
+    for (const s of [-1, 1]) { const la = a + s * 0.06, lx = cx + 104 * Math.sin(la), lz = cz - 104 * Math.cos(la); B.cyl(lx, 2.5, lz, 0.15, 5, '#37474f'); B.sph(lx, 5.2, lz, 0.5, '#fff9c4'); }
+    const ga = a + 18 * Math.PI / 180; for (const rr2 of [112, 150, 190]) estTree(B, cx + rr2 * Math.sin(ga), cz - rr2 * Math.cos(ga), 1, rr2 !== 150);
+  });
+  // avenue cypresses + lamps
+  for (let z = cz + 110; z < cz + R - 20; z += 16) for (const s of [-1, 1]) { estTree(B, cx + s * 11, z, 1, true); }
+  // outer stone boundary wall
+  const NW2 = 120, st2 = Math.PI * 2 / NW2, sl = 2 * Math.PI * R / NW2 * 1.03;
+  for (let j = 0; j < NW2; j++) { const a = (j + 0.5) * st2; if (Math.abs(a - Math.PI) < st2 * 1.2) continue; const x = cx + R * Math.sin(a), z = cz - R * Math.cos(a);
+    B.box(x, 2.2, z, sl, 4.4, 1.4, '#e8dcc8', a); B.box(x, 4.6, z, sl, 0.4, 1.8, '#ff9ec7', a); if (j % 3 === 0) { B.cyl(x, 2.6, z, 1, 5.2, '#f3e9d8'); B.cone(x, 6.2, z, 1.3, 2, '#ff9ec7'); } addCol(x, z, sl, sl);
+    if (j % 2) estTree(B, cx + (R + 14) * Math.sin(a), cz - (R + 14) * Math.cos(a), 1.3, j % 4 === 1); }
+  // exit gate back to the city
+  for (const s of [-1, 1]) { solid(cx + s * 9, 5, cz + R, 2.4, 10, 2.4, '#ffffff'); B.cone(cx + s * 9, 11.2, cz + R, 1.8, 2.4, '#ff4fa3'); }
+  B.box(cx, 10.4, cz + R, 20, 1.6, 1.6, '#ff4fa3');
+  label(['🏙️ Back to ' + CONFIG.cityName, 'Walk to the gate ➜'], cx, 8, cz + R - 1.4, 14, 3.4, '-z', '#ff4fa3', '#fff', { border: '#ffe066' });
+  // the entrance gate inside the city (next to Palm Villas)
+  const G = EST.gate;
+  for (const s of [-1, 1]) { solid(G.x + s * 8, 5, G.z, 2, 10, 2, '#ffffff'); city.cone(G.x + s * 8, 11, G.z, 1.6, 2, '#ff4fa3'); }
+  city.box(G.x, 10, G.z, 18, 1.4, 1.4, '#ff4fa3');
+  label(['🏡 KAWAII VILLAS ➜', 'Paheli winners • 10 round villas'], G.x, 7.6, G.z + 1, 15, 3.6, '+z', '#ff4fa3', '#fff', { border: '#ffe066' });
+  place('🏡 Kawaii Villas Gate', G.x, G.z + 12, G.x, G.z);
+  PLACES.push({ name: '🏡 Kawaii Villas (paheli winners)', px: cx, pz: cz + R - 22, tx: cx, tz: cz, estate: true });
+}
+function enterEstate() { fadeTo('🏡 Kawaii Villas…', () => { teleport(EST.x, EST.z + EST.R - 22, EST.x, EST.z); toast('🏡 Welcome to Kawaii Villas — 10 villas for paheli winners!'); }); }
+function leaveEstate() { fadeTo('🏙️ Back to ' + CONFIG.cityName + '…', () => teleport(EST.gate.x, EST.gate.z + 14, EST.gate.x, EST.gate.z + 40)); }
+let villaSeen = null;
+function estateCtx(P) {
+  if (Math.hypot(P.x - EST.x, P.z - (EST.z + EST.R - 10)) < 10) return setCtx('🏙️ Back to ' + CONFIG.cityName, leaveEstate);
+  for (const v of VILLAS) { const ds = Math.hypot(v.gx - P.x, v.gz - P.z); if (ds < 9) { if (villaSeen !== v) { villaSeen = v; openVillaCard(v); } return setCtx('🏡 ' + v.n, () => openVillaCard(v)); } if (villaSeen === v && ds > 30) villaSeen = null; }
+  return setCtx(null);
+}
+function goVilla(v) { closeSheets(); fadeTo('🏡 ' + v.n + '…', () => { teleport(v.gx, v.gz, v.tx, v.tz); villaSeen = v; setTimeout(() => openVillaCard(v), 300); }); }
+function openVillaCard(v) {
+  $('cShare').style.display = 'none'; showStoreStats(null);
+  $('cEmo').textContent = '🏡'; $('cEmo').style.background = '#ffe3f1'; $('cName').textContent = '🏡 ' + v.n;
+  $('cCat').textContent = '🏡 Kawaii Villas'; $('cLane').textContent = '📍 Villa #' + (v.i + 1); $('cLikes').textContent = '👑';
+  if (v.u) {
+    const url = 'https://www.instagram.com/' + encodeURIComponent(v.u) + '/'; $('cId').textContent = '@' + v.u; $('cId').href = url; $('cInsta').href = url; $('cInsta').textContent = '📸 Open Instagram'; $('cInsta').style.display = '';
+    $('cText').textContent = '🧩 Paheli: “' + PAHELI + '”\n\n✅ @' + v.u + ' ka sahi jawab: ' + v.ans + '\n\nSo this round villa with its own garden, wall and name board belongs to @' + v.u + '! 🎉👑';
+  } else {
+    $('cId').textContent = ''; $('cId').removeAttribute('href'); $('cInsta').style.display = 'none';
+    $('cText').textContent = '🔒 This villa is still free!\n\n🧩 Paheli: “' + PAHELI + '”\n\nFollow the page and comment a NEW correct answer on the paheli reel — the first person for each new answer gets this villa with their name board 🏡';
+  }
+  $('cLuckyBtn').style.display = 'none'; $('cShopTitle').style.display = 'none'; $('cShop').style.display = 'none'; cardStore = null; openSheet('card');
+}
 function buildHome() {
   const { x, z } = HOME, b = new Batch();
   b.box(x, 0.1, z, 30, 0.2, 24, '#f5e6d3'); for (let i = 0; i < 6; i++) b.box(x - 12.5 + i * 5, 0.21, z, 0.08, 0.02, 24, '#e0cdb5');
@@ -2610,6 +2790,7 @@ function storeAt(x, z) {
   return null;
 }
 function whereAmI(p) {
+  if (player.home === 'estate') return '📍 🏡 Kawaii Villas';
   if (player.home) return player.home === 'villa' ? '📍 🏡 My villa' : '📍 🏠 My home';
   if (ROOF.on) return '📍 🌇 Rooftop Garden';
   if (inRect(p, CINE)) return '📍 🎬 ' + CONFIG.mallName + ' Cinema'; if (inRect(p, KIDS)) return '📍 🧸 Kids Play Area';
@@ -2657,6 +2838,7 @@ function loop(now) {
     const fy = ROOF.on ? ROOF.y : 0; player.vy -= 30 * dt; player.pos.y = Math.max(fy, player.pos.y + player.vy * dt); if (player.pos.y === fy) { player.vy = 0; if (!ROOF.on && inTramp(player.pos)) { player.vy = 16; if (SND.ctx && SND.on && SND.ctx.state === 'running') tone(300, SND.ctx.currentTime, 0.2, 'sine', 0.08, SND.master, 600); } }
     if (ROOF.on) { player.pos.x = Math.max(ROOF.x0 + 3, Math.min(ROOF.x1 - 3, player.pos.x)); player.pos.z = Math.max(ROOF.z0 + 3, Math.min(ROOF.z1 - 3, player.pos.z)); } else resolve(player.pos, 0.8);
     if (!player.home && !player.floor2) { player.pos.x = Math.max(-780, Math.min(780, player.pos.x)); player.pos.z = Math.max(-780, Math.min(780, player.pos.z)); }
+    if (player.home === 'estate') { const ex = player.pos.x - EST.x, ez = player.pos.z - EST.z, ed = Math.hypot(ex, ez), em = EST.R - 4; if (ed > em) { player.pos.x = EST.x + ex / ed * em; player.pos.z = EST.z + ez / ed * em; } }
     const sw = Math.sin(player.walkT) * 0.7; player.legs[0].rotation.x = sw; player.legs[1].rotation.x = -sw; player.arms[0].rotation.x = -sw; player.arms[1].rotation.x = sw;
     player.mesh.position.copy(player.pos); player.mesh.position.y += Math.abs(Math.sin(player.walkT)) * 0.12;
     if (++insideCheck % 6 === 0) {
@@ -2720,7 +2902,7 @@ async function boot() {
   place('🏢 PINKY RESIDENCY', -120, -280, -120, -380);
   setLoad('Adding cars, buses, trains & planes…', 0.8); await nextFrame();
   buildTrees(); buildTraffic(); buildPlayer(); buildCoins(); buildBeam(); buildStage1(); buildBoat(); todayMissions(); buildVehicles(); buildPet(); if (ECON.veh && ECON.veh !== 'car') setVehicle(ECON.veh); buildSecondFloor(); buildFestivals(); applyLang(); applyGfx(); place('🎬 Mall Cinema (2nd floor)', -95 + S4X, -100, -120 + S4X, -150); place('🧸 Kids Play Area (2nd floor)', 125 + S4X, -100, 120 + S4X, -150); place('🛗 Mall Lift', GLIFT.x, GLIFT.z + 8, GLIFT.x, GLIFT.z);
-  buildHome(); buildVilla(); if (ECON.villa && !PLACES.find(p => p.villa)) PLACES.push({ name: '🏡 My villa', px: VILLA.door.x, pz: VILLA.door.z + 6, tx: VILLA.door.x, tz: VILLA.door.z, villa: true }); if (ECON.home) PLACES.push({ name: '🏠 My home', px: HOME.door.x, pz: HOME.door.z + 6, tx: HOME.door.x, tz: HOME.door.z, home: true });
+  buildHome(); buildVilla(); buildEstate(); if (ECON.villa && !PLACES.find(p => p.villa)) PLACES.push({ name: '🏡 My villa', px: VILLA.door.x, pz: VILLA.door.z + 6, tx: VILLA.door.x, tz: VILLA.door.z, villa: true }); if (ECON.home) PLACES.push({ name: '🏠 My home', px: HOME.door.x, pz: HOME.door.z + 6, tx: HOME.door.x, tz: HOME.door.z, home: true });
   city.mesh(); mallB.mesh(); deco.mesh();
   drawMapBg();
 
