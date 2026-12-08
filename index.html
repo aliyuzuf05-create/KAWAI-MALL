@@ -1349,10 +1349,12 @@ function initSound() {
 const setG = (node, v, k = 0.25) => node.gain.setTargetAtTime(Math.max(0, v), SND.ctx.currentTime, k);
 const near = (d, R, pw = 2) => Math.pow(Math.max(0, 1 - d / R), pw);
 function tone(freq, t, dur, type, vol, dest = SND.master, glideTo) {
+  if (!(vol > 0.0002)) return; if (glideTo !== undefined && !(glideTo > 0)) glideTo = 0;
   const c = SND.ctx, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(freq, t); if (glideTo) o.frequency.exponentialRampToValueAtTime(glideTo, t + dur);
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g).connect(dest); o.start(t); o.stop(t + dur + 0.05);
 }
 function burst(dur, freq, vol, type = 'bandpass', Q = 1) {
+  if (!(vol > 0.0002)) return;
   const c = SND.ctx, t = c.currentTime, s = c.createBufferSource(); s.buffer = WHITE; const f = c.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = Q; const g = c.createGain();
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(f).connect(g).connect(SND.master); s.start(t, Math.random()); s.stop(t + dur + 0.05);
 }
@@ -2855,7 +2857,7 @@ function loop(now) {
   updateMovers(dt, now / 1000);
   envUpdate(dt, now / 1000);
   boatUpdate(dt, now / 1000);
-  soundUpdate(dt, now / 1000);
+  try { soundUpdate(dt, now / 1000); } catch (e) { }
   updateCoins(dt, now / 1000);
   if (frame % 10 === 0) { updateCtx(); updateWallet(); updateJob(); }
   if (ECON.me && (SYNC.income += dt) > 60) { SYNC.income = 0; earn(5); }
