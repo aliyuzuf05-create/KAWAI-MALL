@@ -2146,16 +2146,16 @@ const EST = { x: -3200, z: 0, R: 270, ring: 150, wr: 34, gate: { x: -655, z: 452
 const PAHELI = 'Kiski aankh hai, par dekh nahi sakti?';
 // u = winner's Instagram ID ('' = villa still free), ans = their correct answer. To give a villa, just fill u + ans.
 const VILLAS = [
-  { n: 'Villa Rosa', u: 'tanuu_0409_', ans: 'Coconut (nariyal) 🥥' },
-  { n: 'Villa Bella Luna', u: '', ans: '' },
-  { n: 'Château Lavande', u: '', ans: '' },
-  { n: 'Villa Sole', u: '', ans: '' },
-  { n: 'Villa Azzurra', u: '', ans: '' },
-  { n: 'Maison Pêche', u: '', ans: '' },
-  { n: 'Villa Verde', u: '', ans: '' },
-  { n: 'Castello Mini', u: '', ans: '' },
-  { n: 'Villa Coral', u: '', ans: '' },
-  { n: 'Villa Perla', u: '', ans: '' },
+  { n: 'Villa Rosa', u: 'cutie_anvi55', ans: 'Doll (gudiya) 🪆' },
+  { n: 'Villa Bella Luna', u: 'geet92843', ans: 'Needle (sui) 🪡' },
+  { n: 'Château Lavande', u: 'yoonchae_6777', ans: 'Peacock feather (mor pankh) 🦚' },
+  { n: 'Villa Sole', u: 'partharora7958', ans: 'Potato (aalu) 🥔' },
+  { n: 'Villa Azzurra', u: 'school_life._00', ans: 'Coconut (nariyal) 🥥' },
+  { n: 'Maison Pêche', u: 'lalwani_kavya099', ans: 'Camera 📷' },
+  { n: 'Villa Verde', u: 'angel.kaurrr_', ans: 'Cyclone 🌀' },
+  { n: 'Castello Mini', u: 'mayyasha_61926', ans: 'Statue (putla) 🗿' },
+  { n: 'Villa Coral', u: 'tanisha_verma0515', ans: 'Andha (blind person) 🕶️' },
+  { n: 'Villa Perla', u: 'aastha_singh_62', ans: 'Emoji 🙂' },
 ];
 // every villa has its own look: body colour, roof shape, floors, columns, towers, wall style, garden
 const VSTY = [
@@ -2265,9 +2265,9 @@ function buildEstate() {
   B.cyl(cx, 0.6, cz, 9, 1.2, '#ffffff'); B.cyl(cx, 1.25, cz, 8.2, 0.1, '#4fc3f7'); B.cyl(cx, 2.8, cz, 1, 3.4, '#ffffff'); B.cyl(cx, 4.6, cz, 3.6, 0.4, '#ffffff'); B.cyl(cx, 4.85, cz, 3.1, 0.1, '#81d4fa');
   B.cyl(cx, 6, cz, 0.6, 2.2, '#ffffff'); B.sph(cx, 7.4, cz, 0.9, '#ff9ec7'); addCol(cx, cz, 14, 14);
   // welcome + directory board facing the arrival avenue
-  solid(cx - 9, 4, cz + 46, 0.8, 8, 0.8, '#ffffff'); solid(cx + 9, 4, cz + 46, 0.8, 8, 0.8, '#ffffff');
-  label(['🏡 KAWAII VILLAS', '🧩 Paheli winners • 10 villas'], cx, 10, cz + 46.5, 22, 5, '+z', '#ff4fa3', '#fff', { border: '#ffe066' });
-  label(['🧩 “' + PAHELI + '”'].concat(VILLAS.map((v, i) => (i + 1) + '. ' + v.n + ' — ' + (v.u ? '@' + v.u : '🔒 khali'))), cx, 4.4, cz + 46.5, 17, 7, '+z', '#ffffff', '#6a1b9a', { border: '#ff4fa3' });
+  solid(cx - 12, 8, cz + 46, 0.8, 16, 0.8, '#ffffff'); solid(cx + 12, 8, cz + 46, 0.8, 16, 0.8, '#ffffff');
+  label(['🏡 KAWAII VILLAS', '🧩 Paheli winners • 10 villas'], cx, 16.5, cz + 46.5, 24, 5, '+z', '#ff4fa3', '#fff', { border: '#ffe066' });
+  label(['🧩 “' + PAHELI + '”'].concat(VILLAS.map((v, i) => (i + 1) + '. ' + v.n + ' — ' + (v.u ? '@' + v.u : '🔒 khali'))), cx, 8, cz + 46.5, 23, 14, '+z', '#ffffff', '#6a1b9a', { border: '#ff4fa3' });
   // the 10 villas around the plaza (a gap in the south for the avenue)
   VILLAS.forEach((v, i) => {
     const a = (18 + 36 * i) * Math.PI / 180, vx = cx + EST.ring * Math.sin(a), vz = cz - EST.ring * Math.cos(a), f = Math.atan2(cx - vx, cz - vz);
