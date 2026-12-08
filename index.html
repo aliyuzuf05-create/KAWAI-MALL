@@ -192,6 +192,7 @@ input.search:focus{border-color:var(--pink)}
   <button class="x" data-close>✕</button>
   <h2 id="setTitle">⚙️ Settings</h2>
   <div class="list" id="setBody"></div>
+  <button class="btn" id="bUnstuck" style="margin-top:10px;width:100%">🆘 Stuck? Take me to the mall entrance</button>
   <div class="muted" id="setLinks" style="text-align:center;margin-top:10px;line-height:2">ℹ️ <a href="/about">About</a> • <a href="/how-to-play">How to play</a> • <a href="/privacy">Privacy</a> • <a href="/terms">Terms</a> • <a href="/contact">Contact</a></div>
 </div>
 <div class="sheet" id="lookSheet">
@@ -1238,6 +1239,7 @@ $('bDrive').onclick = () => toggleDrive();
 function jump() { if (!player.drive && player.pos.y <= (ROOF.on ? ROOF.y : 0) + 0.001) player.vy = 11; }
 function toggleDrive() {
   if (player.home) { toast('🏠 You can’t drive inside your home 😄'); return; }
+  if (!player.drive && (player.floor2 || ROOF.on)) { toast('🛗 No cars upstairs — take the escalator down first'); return; }
   if (player.drive) { player.drive = false; player.pos.set(car.pos.x + Math.cos(car.h) * 3.5, 0, car.pos.z - Math.sin(car.h) * 3.5); resolve(player.pos, 0.8); car.v = 0; $('bDrive').textContent = '🚗'; toast('🚶 Walking'); return; }
   if (car.pos.distanceTo(player.pos) > 12) { // bring the car to you
     const p = player.pos.clone(); for (const a of [0, 1.57, 3.14, 4.71]) { const q = p.clone().add(new THREE.Vector3(Math.cos(a) * 5, 0, Math.sin(a) * 5)); const t = q.clone(); resolve(t, 2.6); if (t.distanceTo(q) < 0.01) { car.pos.copy(q); break; } car.pos.copy(t); }
@@ -1671,6 +1673,7 @@ function startDelivery() {
   setTarget(KK.x - KK.w / 2 - 4, KK.z, '📦 Pick up the parcel at the Kutty Kawaii store'); closeSheets(); toast('📦 Delivery job started! Follow the yellow light');
 }
 function startTaxiJob() {
+  if (player.floor2 || ROOF.on) { closeSheets(); toast('🚕 Taxi jobs are on the road — go down to the ground floor first'); return; }
   if (!player.drive) { toggleDrive(); }
   const a = randomPlace(car.pos); JOB = { type: 'taxi', stage: 'pickup', a };
   setTarget(a.px, a.pz, '🚕 Passenger waiting: ' + a.name); closeSheets(); toast('🚕 Taxi driver job! Pick up the passenger');
@@ -2776,10 +2779,25 @@ function dailyReward() {
   saveEcon(true); openSheet('dailySheet');
 }
 
+
+/* ---- anti-stuck: bring the player back if they ever end up outside the world, and never leave the joystick "held" ---- */
+function rescuePlayer(msg) { closeSheets(); if (JOB && JOB.type === 'goto') endJob(); teleport(GLIFT.x, GLIFT.z + 8, GLIFT.x, GLIFT.z + 30); toast(msg || '✨ Back at the mall entrance'); }
+$('bUnstuck').onclick = () => rescuePlayer('✨ Back at the mall entrance — have fun!');
+function playerLost() {
+  const p = player.pos; if (!isFinite(p.x) || !isFinite(p.z) || !isFinite(p.y)) return true;
+  if (player.home || player.boat || player.bus || SLIDE.on || ROOF.on) return false;
+  if (player.floor2) return ![2000, 4000, 6000].some(F => Math.abs(p.x - F) <= 214 && p.z >= -214 && p.z <= 222);
+  return Math.abs(p.x) > 790 || Math.abs(p.z) > 790;
+}
+setInterval(() => { try { if (player.mesh && !player.drive && playerLost()) { player.vy = 0; rescuePlayer('😅 You got lost — brought you back to the mall'); } } catch (e) { } }, 1500);
+function releaseControls() { joy.id = null; joy.x = joy.y = 0; if (knob) knob.style.transform = ''; for (const k in keys) keys[k] = false; drag.id = null; }
+addEventListener('blur', releaseControls);
+document.addEventListener('visibilitychange', () => { if (document.hidden) releaseControls(); });
+
 /* ================= ADS (Playgama Ad) — rewarded videos, an ad after some jobs, a small banner in the jobs menu ================= */
 const ADS = { rw: null, rwReady: false, lastInt: 0, start: Date.now(), busy: false, banner: false };
 const pga = () => (window.__pgReady && window.pgAds) ? window.pgAds : null;
-function adPause(on) { try { if (!SND.ctx) return; if (on) SND.ctx.suspend(); else if (SND.on) SND.ctx.resume(); } catch (e) { } }
+function adPause(on) { if (on) releaseControls(); try { if (!SND.ctx) return; if (on) SND.ctx.suspend(); else if (SND.on) SND.ctx.resume(); } catch (e) { } }
 function loadRewarded() {
   const A = pga(); if (!A || ADS.rw) return;
   try {
