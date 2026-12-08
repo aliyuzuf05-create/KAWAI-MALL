@@ -1268,7 +1268,8 @@ $('bLucky').onclick = () => openLucky();
 const norm = s => s.toLowerCase().replace(/^@/, '').trim();
 function renderResults() {
   const q = norm($('q').value); const out = $('results'); out.innerHTML = '';
-  let list = STORES.filter(s => !s.vacant); if (q) list = list.filter(s => s.u.toLowerCase().includes(q) || s.n.toLowerCase().includes(q));
+  const fz = t => t.toLowerCase().replace(/[._\s]/g, '').replace(/o/g, '0').replace(/[il]/g, '1'); const fq = fz(q);
+  let list = STORES.filter(s => !s.vacant); if (q) list = list.filter(s => s.u.toLowerCase().includes(q) || s.n.toLowerCase().includes(q) || (fq.length > 3 && fz(s.u).includes(fq)));
   list = [...list].sort((a, b) => { if (!q) return b.l - a.l; const ea = a.u.toLowerCase() === q ? 0 : a.u.toLowerCase().startsWith(q) ? 1 : 2, eb = b.u.toLowerCase() === q ? 0 : b.u.toLowerCase().startsWith(q) ? 1 : 2; return ea - eb; });
   $('qinfo').textContent = q ? `${list.length} match${list.length === 1 ? "" : "es"}` : `${REAL} stores in ${CONFIG.mallName} • most-liked first`;
   if (!q || 'kutty kawaii'.includes(q) || q.includes('kutty') || q.includes('kawaii')) { const d = document.createElement('div'); d.className = 'item'; d.innerHTML = '<div class="e">💖</div><div><b>Kutty Kawaii — Official Store</b><span>@kutty_kawaii • real shop</span></div>'; d.onclick = () => { closeSheets(); teleport(KK.x - KK.w / 2 - 10, KK.z, KK.x, KK.z); setTimeout(openKK, 250); }; out.appendChild(d); }
