@@ -171,6 +171,13 @@ input.search:focus{border-color:var(--pink)}
   </div>
 </div>
 
+<div class="sheet" id="ownSheet">
+  <button class="x" data-close>✕</button>
+  <h2 id="oTitle">🏪 Your own store</h2>
+  <div class="muted" id="oSub" style="white-space:pre-line"></div>
+  <div id="oBody" class="list" style="margin-top:4px;min-height:0;flex:1"></div>
+  <button class="btn pink" id="oBuy" style="margin-top:12px;width:100%"></button>
+</div>
 <div class="sheet" id="bagSheet">
   <button class="x" data-close>✕</button>
   <h2 id="hBag">🎒 My bag</h2>
@@ -1251,7 +1258,7 @@ function toggleDrive() {
 
 /* ================= UI ================= */
 let toastT; function toast(t) { const el = $('toast'); el.textContent = t; el.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(() => el.style.opacity = 0, 2200); }
-const sheets = ['searchSheet', 'card', 'placesSheet', 'lucky', 'bagSheet', 'jobsSheet', 'lookSheet', 'homeSheet', 'setSheet', 'dailySheet'];
+const sheets = ['searchSheet', 'card', 'placesSheet', 'lucky', 'bagSheet', 'jobsSheet', 'lookSheet', 'homeSheet', 'setSheet', 'dailySheet', 'ownSheet'];
 function openSheet(id) { sheets.forEach(s => $(s).classList.toggle('open', s === id)); }
 function closeSheets() { sheets.forEach(s => $(s).classList.remove('open')); }
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeSheets);
@@ -1266,7 +1273,7 @@ function renderResults() {
   $('qinfo').textContent = q ? `${list.length} match${list.length === 1 ? "" : "es"}` : `${REAL} stores in ${CONFIG.mallName} • most-liked first`;
   if (!q || 'kutty kawaii'.includes(q) || q.includes('kutty') || q.includes('kawaii')) { const d = document.createElement('div'); d.className = 'item'; d.innerHTML = '<div class="e">💖</div><div><b>Kutty Kawaii — Official Store</b><span>@kutty_kawaii • real shop</span></div>'; d.onclick = () => { closeSheets(); teleport(KK.x - KK.w / 2 - 10, KK.z, KK.x, KK.z); setTimeout(openKK, 250); }; out.appendChild(d); }
   for (const sp of SPECIALS) if (q && (sp.u.toLowerCase().includes(q) || 'football stadium'.includes(q) || q.includes('foot'))) { const d = document.createElement('div'); d.className = 'item'; d.innerHTML = '<div class="e">⚽</div><div><b>⚽ Football Stadium</b><span></span></div>'; d.querySelector('span').textContent = '@' + sp.u + '’s idea • in the city'; d.onclick = () => { closeSheets(); teleport(FOOT.x, FOOT.z - 105, FOOT.x, FOOT.z); setTimeout(openStadium, 300); }; out.appendChild(d); }
-  for (const v of VILLAS) if (q && ((v.u && v.u.toLowerCase().includes(q)) || v.n.toLowerCase().includes(q) || 'villa'.includes(q) && q.length > 2)) { const d = document.createElement('div'); d.className = 'item'; d.innerHTML = '<div class="e"></div><div><b></b><span></span></div>'; d.querySelector('.e').textContent = '🏡'; d.querySelector('b').textContent = v.n; d.querySelector('span').textContent = (v.u ? '@' + v.u + '’s villa' : '🔒 free villa') + ' • Kawaii Villas'; d.onclick = () => goVilla(v); out.appendChild(d); }
+  for (const v of VILLAS.concat(OWNV)) if (q && ((v.u && v.u.toLowerCase().includes(q)) || v.n.toLowerCase().includes(q) || 'villa'.includes(q) && q.length > 2)) { const d = document.createElement('div'); d.className = 'item'; d.innerHTML = '<div class="e"></div><div><b></b><span></span></div>'; d.querySelector('.e').textContent = '🏡'; d.querySelector('b').textContent = v.n; d.querySelector('span').textContent = (v.u ? '@' + v.u + '’s villa' : '🔒 free villa') + ' • Kawaii Villas'; d.onclick = () => goVilla(v); out.appendChild(d); }
   for (const g of GIFTS) if (q && (g.u.toLowerCase().includes(q) || g.n.toLowerCase().includes(q) || g.t.includes(q))) { const d = document.createElement('div'); d.className = 'item'; d.innerHTML = '<div class="e"></div><div><b></b><span></span></div>'; d.querySelector('.e').textContent = g.e; d.querySelector('b').textContent = g.n; d.querySelector('span').textContent = '@' + g.u + '’s ' + g.k + ' • in the city 🏙️'; d.onclick = () => goGift(g); out.appendChild(d); }
   for (const s of list.slice(0, 60)) {
     const d = document.createElement('div'); d.className = 'item';
@@ -1282,7 +1289,7 @@ let cardStore = null;
 function openCard(s) {
   $('cInsta').style.display = '';
   cardStore = s; $('cEmo').textContent = s.e; $('cEmo').style.background = CATS[s.c][0];
-  if (s.vacant) { showStoreStats(null); $('cShare').style.display = 'none'; $('cEmo').textContent = '🔑'; $('cEmo').style.background = '#eeeeee'; $('cName').textContent = 'This shop is free!'; $('cId').textContent = '@kawaaii_mall'; $('cId').href = 'https://www.instagram.com/kawaaii_mall/'; $('cInsta').href = $('cId').href; $('cCat').textContent = '🔑 Free'; $('cLane').textContent = '📍 Lane ' + (s.k + 1); $('cLikes').textContent = '💖'; $('cText').textContent = 'This shop could be yours! 🛍️\nFollow our page and comment your shop name and what you’ll sell on the next reel. 👇'; $('cLuckyBtn').style.display = 'none'; $('cInsta').textContent = '📸 Open Instagram'; renderShop(s); cardStore = null; openSheet('card'); return; }
+  if (s.vacant) { showStoreStats(null); $('cShare').style.display = 'none'; $('cEmo').textContent = '🔑'; $('cEmo').style.background = '#eeeeee'; $('cName').textContent = 'This shop is free!'; $('cId').textContent = '@kawaaii_mall'; $('cId').href = 'https://www.instagram.com/kawaaii_mall/'; $('cInsta').href = $('cId').href; $('cCat').textContent = '🔑 Free'; $('cLane').textContent = '📍 Lane ' + (s.k + 1); $('cLikes').textContent = '💖'; $('cText').textContent = 'This shop could be yours! 🛍️\nFollow our page and comment your shop name and what you’ll sell on the next reel. 👇\n\n🪙 Or earn ' + OWN_PRICE + ' coins in the game and open YOUR own store right now: Jobs ➜ 🏪 Open YOUR own store'; $('cLuckyBtn').style.display = 'none'; $('cInsta').textContent = '📸 Open Instagram'; renderShop(s); cardStore = null; openSheet('card'); return; }
   $('cShare').style.display = ''; showStoreStats(s); $('cLuckyBtn').style.display = ''; $('cInsta').textContent = '📸 Open Instagram'; $('cShopTitle').textContent = '🛍️ Buy here (game coins)'; renderShop(s);
   $('cName').textContent = s.n; $('cId').textContent = '@' + s.u; const url = 'https://www.instagram.com/' + encodeURIComponent(s.u) + '/'; $('cId').href = url; $('cInsta').href = url;
   $('cCat').textContent = CATS[s.c][1] + ' ' + catName(s.c); $('cLane').textContent = '📍 Lane ' + (s.k + 1); $('cLikes').textContent = '❤️ ' + s.l;
@@ -1469,7 +1476,7 @@ const GOODS = {
 function renderShop(s) {
   const box = $('cShop'); box.innerHTML = '';
   const show = !s.vacant; $('cShopTitle').style.display = show ? '' : 'none'; box.style.display = show ? '' : 'none'; if (!show) return;
-  (GOODS[s.c] || GOODS.General).forEach(([e, name, price, kind]) => {
+  (s.p && s.p.length ? s.p : (GOODS[s.c] || GOODS.General)).forEach(([e, name, price, kind]) => {
     const d = document.createElement('div'); d.className = 'prod';
     d.innerHTML = '<span class="pe"></span><span class="pn"></span><br><button></button>';
     d.querySelector('.pe').textContent = e; d.querySelector('.pn').textContent = name;
@@ -1555,7 +1562,7 @@ function updateCtx() {
   if (player.home === 'estate') return estateCtx(P);
   if (!player.drive && !player.home && Math.hypot(P.x - EST.gate.x, P.z - (EST.gate.z + 5)) < 9) return setCtx('🏡 Kawaii Villas • Paheli winners', enterEstate);
   if (player.home === 'villa') { if (Math.hypot(P.x - VILLA.x, P.z - (VILLA.z + 21)) < 5) return setCtx('🚪 Go outside', leaveVilla); return setCtx('🏡 My villa', () => toast('🏡 Your dream villa 💖')); }
-  if (!player.drive && !player.home && d(VILLA.door) < 10) return ECON.villa ? setCtx('🏡 Go into my villa', enterVilla) : setCtx('🏡 Buy a villa • ' + VILLA.price + '🪙', buyVilla);
+  if (!player.drive && !player.home && d(VILLA.door) < 10) return ECON.villa ? setCtx('🏡 Go into my villa', enterVilla) : setCtx('🏡 Get your own villa • ' + OWN_PRICE + '🪙', () => openOwn('villa'));
   if (player.home === true) { if (Math.hypot(P.x - HOME.x, P.z - (HOME.z + 11)) < 4) return setCtx('🚪 Go outside', leaveHome); return setCtx('🛋️ Decorate home', renderHomeShop); }
   if (!player.drive && d(HOME.door) < 10) return ECON.home ? setCtx('🏠 Go into my home', enterHome) : setCtx('🏠 Buy a flat • 3000🪙', buyHome);
   if (!player.drive && d({ x: FOOT.x, z: FOOT.z - 100 }) < 30) return setCtx('⚽ Penalty shootout', startPenalty);
@@ -1713,6 +1720,8 @@ function renderJobs() {
   const JL = $('jobList'); JL.innerHTML = '';
   $('jobStatus').textContent = JOB ? '▶️ Now: ' + (JOB.text || '') : 'Pick a job. A yellow light (🟡) shows you the way.'.replace('yellow', 'yellow');
   const add = (t, fn) => { const b = document.createElement('button'); b.className = 'btn'; b.textContent = t; b.onclick = fn; JL.appendChild(b); };
+  add('🏪 Open YOUR own store • 🪙 ' + OWN_PRICE, () => { closeSheets(); openOwn('store'); });
+  add('🏡 Get YOUR own villa • 🪙 ' + OWN_PRICE, () => { closeSheets(); openOwn('villa'); });
   add('🎬 Watch a short video • 🪙 +150', () => showRewarded(() => earn(150, '🎬 Thanks for watching!')));
   add('📦 Delivery • 🪙 30–120', startDelivery);
   add('🚕 Taxi driver • 🪙 40–200', startTaxiJob);
@@ -2136,7 +2145,7 @@ function buildVilla() {
   solid(D.x, 4, D.z - 16, 24, 8, 14, '#fffdf7'); city.box(D.x, 9, D.z - 16, 26, 2, 16, '#ff80ab'); city.box(D.x, 10.6, D.z - 16, 18, 1.4, 11, '#ff4081');
   for (const wx of [-7, 7]) city.box(D.x + wx, 4.5, D.z - 8.9, 5, 3, 0.1, '#bfe6ff');
   city.box(D.x, 2.5, D.z - 8.9, 4, 5, 0.1, '#8d6e63');
-  label(['🏡 Buy a villa • ' + VILLA.price + '🪙', 'Dream Villa'], D.x, 4, D.z - 2, 16, 4, '+z', '#ff4fa3', '#fff');
+  label(['🏡 Your own villa • ' + OWN_PRICE + '🪙', 'In Kawaii Villas ➜'], D.x, 4, D.z - 2, 16, 4, '+z', '#ff4fa3', '#fff');
   city.box(D.x, 2, D.z - 2.3, 16.4, 4.4, 0.3, '#ffffff');
   place('🏡 Dream Villa', D.x, D.z + 10, D.x, D.z - 6);
 }
@@ -2207,7 +2216,7 @@ function buildRoundVilla(v, i, vx, vz, f) {
   const sg = label(['🏡 ' + v.n.toUpperCase(), v.u ? '👑 @' + v.u : '🔒 Next sahi jawab ka villa'], sx, 9.6, sz, 15, 3.6, '+z', st.sign, '#fff', { border: '#ffe066' }); sg.rotation.y = f;
   // name board on a post in front of the gate
   const [px, pz] = W(5.5, Wr + 3); B.cyl(px, 1.2, pz, 0.12, 2.4, '#8d6e63');
-  const nb = label(v.u ? ['@' + v.u, '✅ ' + v.ans] : ['🔒 KHALI VILLA', 'Paheli ka naya jawab do!'], px, 3.1, pz, 5.2, 1.9, '+z', '#ffffff', '#c2185b', { border: st.sign }); nb.rotation.y = f;
+  const nb = label(v.bought ? ['@' + v.u, '🪙 Earned in the game!'] : v.u ? ['@' + v.u, '✅ ' + v.ans] : ['🔒 KHALI VILLA', 'Paheli ka naya jawab do!'], px, 3.1, pz, 5.2, 1.9, '+z', '#ffffff', '#c2185b', { border: st.sign }); nb.rotation.y = f;
   // ---- the round house ----
   const tierR = k => r * (st.roof === 'tiers' ? 1 - 0.22 * k : 1 - 0.08 * k);
   for (let k = 0; k < st.fl; k++) {
@@ -2276,7 +2285,7 @@ function buildEstate() {
     buildRoundVilla(v, i, vx, vz, f);
     const rm = (98 + EST.ring - EST.wr) / 2; B.box(cx + rm * Math.sin(a), 0.07, cz - rm * Math.cos(a), 6, 0.08, EST.ring - EST.wr - 96, '#e6d8c4', f);
     for (const s of [-1, 1]) { const la = a + s * 0.06, lx = cx + 104 * Math.sin(la), lz = cz - 104 * Math.cos(la); B.cyl(lx, 2.5, lz, 0.15, 5, '#37474f'); B.sph(lx, 5.2, lz, 0.5, '#fff9c4'); }
-    const ga = a + 18 * Math.PI / 180; for (const rr2 of [112, 150, 190]) estTree(B, cx + rr2 * Math.sin(ga), cz - rr2 * Math.cos(ga), 1, rr2 !== 150);
+    const ga = a + 18 * Math.PI / 180; for (const rr2 of [112, 150]) estTree(B, cx + rr2 * Math.sin(ga), cz - rr2 * Math.cos(ga), 1, rr2 !== 150);
   });
   // avenue cypresses + lamps
   for (let z = cz + 110; z < cz + R - 20; z += 16) for (const s of [-1, 1]) { estTree(B, cx + s * 11, z, 1, true); }
@@ -2288,6 +2297,7 @@ function buildEstate() {
   // exit gate back to the city
   for (const s of [-1, 1]) { solid(cx + s * 9, 5, cz + R, 2.4, 10, 2.4, '#ffffff'); B.cone(cx + s * 9, 11.2, cz + R, 1.8, 2.4, '#ff4fa3'); }
   B.box(cx, 10.4, cz + R, 20, 1.6, 1.6, '#ff4fa3');
+  buildOwnVillas();
   label(['🏙️ Back to ' + CONFIG.cityName, 'Walk to the gate ➜'], cx, 8, cz + R - 1.4, 14, 3.4, '-z', '#ff4fa3', '#fff', { border: '#ffe066' });
   // the entrance gate inside the city (next to Palm Villas)
   const G = EST.gate;
@@ -2297,22 +2307,111 @@ function buildEstate() {
   place('🏡 Kawaii Villas Gate', G.x, G.z + 12, G.x, G.z);
   PLACES.push({ name: '🏡 Kawaii Villas (paheli winners)', px: cx, pz: cz + R - 22, tx: cx, tz: cz, estate: true });
 }
+/* ---- 🏪🏡 OWN A STORE / VILLA with 10,000 game coins (saved on the server — everyone sees it) ---- */
+const OWN_PRICE = 10000; let OWN = [];
+async function loadOwn() { try { const c = new AbortController(); setTimeout(() => c.abort(), 4000); const r = await fetch('/api/own', { cache: 'no-store', signal: c.signal }); if (r.ok) OWN = (await r.json()).own || []; } catch (e) { OWN = []; } }
+function ownStoreRec(o) {
+  const c = CATS[o.cat] && o.cat !== 'Vacant' ? o.cat : 'General', e = CATS[c][1];
+  return { u: o.id, n: o.name, c, e, d: '🪙 Bought with ' + OWN_PRICE + ' coins earned in the game!\n🛍️ ' + o.items.map(i => i.n + ' • ' + i.p + '🪙').join('\n🛍️ '), l: 0, nw: 1, ok: 1, own: 1, p: o.items.map(i => [e, i.n, i.p]) };
+}
+function mergeOwnStores(raw) {
+  for (const o of OWN) if (o.kind === 'store') { const rec = ownStoreRec(o); const i = raw.findIndex(s => s.u && s.u.toLowerCase() === o.id); if (i >= 0) raw[i] = Object.assign(raw[i], rec, { l: raw[i].l }); else raw.push(rec); }
+}
+let ownKind = 'store', ownStyle = 0;
+const VSTYLE_NAMES = ['🌸 Rosa', '🌙 Bella Luna', '💜 Lavande', '☀️ Sole', '💙 Azzurra', '🍑 Pêche', '💚 Verde', '🏰 Castello', '🪸 Coral', '🤍 Perla'];
+function openOwn(kind) {
+  ownKind = kind; const B = $('oBody'); B.innerHTML = '';
+  const mine = ECON.me && OWN.find(o => o.kind === kind && o.id === ECON.me.toLowerCase());
+  $('oTitle').textContent = kind === 'store' ? '🏪 Open YOUR own store' : '🏡 Get YOUR own villa';
+  if (mine) {
+    $('oSub').textContent = '✅ You already own “' + mine.name + '”' + (kind === 'store' ? ' in ' + CONFIG.mallName + '!' : ' in Kawaii Villas!');
+    $('oBuy').textContent = kind === 'store' ? '🏪 Go to my store' : '🏡 Go to my villa';
+    $('oBuy').onclick = () => { if (kind === 'store') { const s = STORES.find(s => s.u && s.u.toLowerCase() === mine.id); if (s) goToStore(s); } else { const v = OWNV.find(v => v.u === mine.id); if (v) goVilla(v); } };
+    openSheet('ownSheet'); return;
+  }
+  $('oSub').textContent = (kind === 'store'
+    ? 'Earn 🪙 ' + OWN_PRICE + ' coins in the game and open YOUR store in ' + CONFIG.mallName + ': your shop name, your products, your prices. Everyone who plays will see it!'
+    : 'Earn 🪙 ' + OWN_PRICE + ' coins and get YOUR round villa in Kawaii Villas, with your name board on the gate. Only ' + VPLOTS.length + ' plots!') + '\n🪙 You have ' + ECON.coins + ' coins.';
+  const field = (ph, id, max, val) => { const i = document.createElement('input'); i.className = 'search'; i.id = id; i.placeholder = ph; i.maxLength = max; i.value = val || ''; i.autocapitalize = 'off'; i.spellcheck = false; i.style.marginTop = '6px'; B.appendChild(i); return i; };
+  field('Your Instagram ID', 'oId', 30, ECON.me);
+  field(kind === 'store' ? 'Shop name (e.g. Riya Cake House)' : 'Villa name (e.g. Villa Riya)', 'oName', 32);
+  const note = t => { const h = document.createElement('div'); h.className = 'muted'; h.style.marginTop = '8px'; h.textContent = t; B.appendChild(h); };
+  if (kind === 'store') {
+    note('🏷️ What kind of shop?');
+    const sel = document.createElement('select'); sel.id = 'oCat'; sel.className = 'search'; sel.style.marginTop = '4px';
+    CAT_ORDER.filter(c => c !== 'Vacant').forEach(c => { const o = document.createElement('option'); o.value = c; o.textContent = CATS[c][1] + ' ' + catName(c); sel.appendChild(o); }); B.appendChild(sel);
+    note('🛍️ Your products (name + price in 🪙)');
+    for (let k = 0; k < 6; k++) { const r = document.createElement('div'); r.className = 'oItem'; r.style.cssText = 'display:flex;gap:6px;margin-top:4px'; r.innerHTML = '<input class="search" style="flex:3;min-width:0" maxlength="24" placeholder="Product ' + (k + 1) + '"><input class="search" style="flex:1;min-width:0" type="number" min="1" max="999" placeholder="🪙">'; B.appendChild(r); }
+  } else {
+    note('🏡 Pick your villa style');
+    const g = document.createElement('div'); g.style.cssText = 'display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:4px'; B.appendChild(g);
+    VSTYLE_NAMES.forEach((n, k) => { const b = document.createElement('button'); b.className = 'btn' + (k === ownStyle ? ' pink' : ''); b.textContent = n; b.onclick = () => { ownStyle = k; [...g.children].forEach((x, j) => x.classList.toggle('pink', j === k)); }; g.appendChild(b); });
+  }
+  $('oBuy').textContent = '🪙 Buy for ' + OWN_PRICE + ' coins'; $('oBuy').onclick = buyOwn; openSheet('ownSheet');
+}
+async function buyOwn() {
+  const id = $('oId').value.trim().replace(/^@/, '').toLowerCase(), name = $('oName').value.trim();
+  if (!/^[a-z0-9._]{1,30}$/.test(id)) return toast('✏️ Type your Instagram ID');
+  if (name.length < 2) return toast('✏️ Type a name');
+  const body = { id, kind: ownKind, name };
+  if (ownKind === 'store') {
+    body.cat = $('oCat').value;
+    body.items = [...document.querySelectorAll('#oBody .oItem')].map(r => { const [a, b] = r.querySelectorAll('input'); return { n: a.value.trim(), p: Math.round(+b.value || 0) }; }).filter(i => i.n && i.p > 0);
+    if (!body.items.length) return toast('🛍️ Add at least 1 product with a price');
+  } else body.style = ownStyle;
+  if (ECON.coins < OWN_PRICE) { sfx('no'); return toast('😢 You need 🪙 ' + OWN_PRICE + ' — you have ' + ECON.coins + '. Do jobs and collect coins!'); }
+  const btn = $('oBuy'); btn.disabled = true; btn.textContent = '⏳ Please wait…';
+  try {
+    if (ECON.me !== id) { ECON.me = id; saveEcon(true); }
+    await syncBoard(true); // the server learns your saved coins first
+    const r = await fetch('/api/own', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); const j = await r.json();
+    if (!r.ok) { toast(j.msg || '😢 Could not buy right now'); return; }
+    ECON.coins = Math.max(0, ECON.coins - OWN_PRICE); if (ownKind === 'villa') ECON.villa = true; saveEcon(true); updateWallet(); sfx('buy');
+    closeSheets(); fadeTo(ownKind === 'store' ? '🎉 Opening your store “' + name + '”…' : '🎉 Building your villa “' + name + '”…', () => { try { localStorage.setItem('pinky_goto_own', ownKind); } catch (e) { } location.reload(); });
+  } catch (e) { toast('📶 No internet — try again'); } finally { btn.disabled = false; btn.textContent = '🪙 Buy for ' + OWN_PRICE + ' coins'; }
+}
+function gotoOwnAfterBuy() {
+  let k = null; try { k = localStorage.getItem('pinky_goto_own'); localStorage.removeItem('pinky_goto_own'); } catch (e) { }
+  if (!k || !ECON.me) return; const me = ECON.me.toLowerCase();
+  if (k === 'store') { const s = STORES.find(s => s.u && s.u.toLowerCase() === me); if (s) { goToStore(s); toast('🎉 Your own store is open — everyone can see it!'); } }
+  else { const v = OWNV.find(v => v.u === me); if (v) { goVilla(v); toast('🎉 Welcome to your own villa!'); } }
+}
+// 16 villa plots in an outer ring of Kawaii Villas (the avenue gap in the south is kept free)
+const VPLOTS = []; for (let k = 0; k < 18; k++) { const deg = 10 + 20 * k; if (deg === 170 || deg === 190) continue; VPLOTS.push(deg * Math.PI / 180); }
+const OWNV = [], VFREE = [];
+function buildOwnVillas() {
+  const { x: cx, z: cz } = EST, RR = 228;
+  const ring = new THREE.Mesh(new THREE.RingGeometry(188, 193, 96), new THREE.MeshLambertMaterial({ color: '#e6d8c4' })); ring.rotation.x = -Math.PI / 2; ring.position.set(cx, 0.06, cz); scene.add(ring);
+  const bySlot = {}; for (const o of OWN) if (o.kind === 'villa' && o.slot >= 0 && o.slot < VPLOTS.length) bySlot[o.slot] = o;
+  VPLOTS.forEach((a, k) => {
+    const vx = cx + RR * Math.sin(a), vz = cz - RR * Math.cos(a), f = Math.atan2(cx - vx, cz - vz), o = bySlot[k];
+    if (o) { const v = { n: o.name, u: o.id, ans: '', bought: 1, slot: k }; buildRoundVilla(v, o.style || 0, vx, vz, f); OWNV.push(v); }
+    else {
+      city.cyl(vx, 0.06, vz, 30, 0.08, '#c5e8a8');
+      for (let j = 0; j < 12; j++) { const b = j * Math.PI / 6; city.cyl(vx + 30 * Math.sin(b), 0.7, vz + 30 * Math.cos(b), 0.3, 1.4, '#ffffff'); }
+      const sx = vx + 26 * Math.sin(f), sz = vz + 26 * Math.cos(f); city.cyl(sx - 2.2 * Math.cos(f), 1.6, sz + 2.2 * Math.sin(f), 0.15, 3.2, '#8d6e63'); city.cyl(sx + 2.2 * Math.cos(f), 1.6, sz - 2.2 * Math.sin(f), 0.15, 3.2, '#8d6e63');
+      const m = label(['🔑 VILLA PLOT #' + (k + 1), 'Earn 🪙 ' + OWN_PRICE + ' • make it yours!'], sx, 3.6, sz, 7, 2.4, '+z', '#ffffff', '#ff4fa3', { border: '#ff4fa3' }); m.rotation.y = f;
+      VFREE.push({ k, gx: vx + 34 * Math.sin(f), gz: vz + 34 * Math.cos(f) });
+    }
+  });
+}
 function enterEstate() { fadeTo('🏡 Kawaii Villas…', () => { teleport(EST.x, EST.z + EST.R - 22, EST.x, EST.z); toast('🏡 Welcome to Kawaii Villas — 10 villas for paheli winners!'); }); }
 function leaveEstate() { fadeTo('🏙️ Back to ' + CONFIG.cityName + '…', () => teleport(EST.gate.x, EST.gate.z + 14, EST.gate.x, EST.gate.z + 40)); }
 let villaSeen = null;
 function estateCtx(P) {
   if (Math.hypot(P.x - EST.x, P.z - (EST.z + EST.R - 10)) < 10) return setCtx('🏙️ Back to ' + CONFIG.cityName, leaveEstate);
-  for (const v of VILLAS) { const ds = Math.hypot(v.gx - P.x, v.gz - P.z); if (ds < 9) { if (villaSeen !== v) { villaSeen = v; openVillaCard(v); } return setCtx('🏡 ' + v.n, () => openVillaCard(v)); } if (villaSeen === v && ds > 30) villaSeen = null; }
+  for (const q of VFREE) if (Math.hypot(q.gx - P.x, q.gz - P.z) < 10) return setCtx('🔑 Buy villa plot #' + (q.k + 1) + ' • ' + OWN_PRICE + '🪙', () => openOwn('villa'));
+  for (const v of VILLAS.concat(OWNV)) { const ds = Math.hypot(v.gx - P.x, v.gz - P.z); if (ds < 9) { if (villaSeen !== v) { villaSeen = v; openVillaCard(v); } return setCtx('🏡 ' + v.n, () => openVillaCard(v)); } if (villaSeen === v && ds > 30) villaSeen = null; }
   return setCtx(null);
 }
 function goVilla(v) { closeSheets(); fadeTo('🏡 ' + v.n + '…', () => { teleport(v.gx, v.gz, v.tx, v.tz); villaSeen = v; setTimeout(() => openVillaCard(v), 300); }); }
 function openVillaCard(v) {
   $('cShare').style.display = 'none'; showStoreStats(null);
   $('cEmo').textContent = '🏡'; $('cEmo').style.background = '#ffe3f1'; $('cName').textContent = '🏡 ' + v.n;
-  $('cCat').textContent = '🏡 Kawaii Villas'; $('cLane').textContent = '📍 Villa #' + (v.i + 1); $('cLikes').textContent = '👑';
+  $('cCat').textContent = '🏡 Kawaii Villas'; $('cLane').textContent = v.bought ? '📍 Plot #' + (v.slot + 1) : '📍 Villa #' + (v.i + 1); $('cLikes').textContent = '👑';
   if (v.u) {
     const url = 'https://www.instagram.com/' + encodeURIComponent(v.u) + '/'; $('cId').textContent = '@' + v.u; $('cId').href = url; $('cInsta').href = url; $('cInsta').textContent = '📸 Open Instagram'; $('cInsta').style.display = '';
-    $('cText').textContent = '🧩 Paheli: “' + PAHELI + '”\n\n✅ @' + v.u + ' ka sahi jawab: ' + v.ans + '\n\nSo this round villa with its own garden, wall and name board belongs to @' + v.u + '! 🎉👑';
+    $('cText').textContent = v.bought ? '🪙 @' + v.u + ' earned ' + OWN_PRICE + ' coins in the game and bought this villa! 🎉👑\n\nYou can get one too: earn 🪙 ' + OWN_PRICE + ' and walk up to a free 🔑 villa plot.' : '🧩 Paheli: “' + PAHELI + '”\n\n✅ @' + v.u + ' ka sahi jawab: ' + v.ans + '\n\nSo this round villa with its own garden, wall and name board belongs to @' + v.u + '! 🎉👑';
   } else {
     $('cId').textContent = ''; $('cId').removeAttribute('href'); $('cInsta').style.display = 'none';
     $('cText').textContent = '🔒 This villa is still free!\n\n🧩 Paheli: “' + PAHELI + '”\n\nFollow the page and comment a NEW correct answer on the paheli reel — the first person for each new answer gets this villa with their name board 🏡';
@@ -2880,6 +2979,7 @@ async function boot() {
   try { await Promise.race([Promise.all([document.fonts.load(`800 24px 'Baloo 2'`), document.fonts.load(`700 16px 'Baloo 2'`), document.fonts.load(`800 24px 'Noto Sans Devanagari'`)]), new Promise(r => setTimeout(r, 2500))]); } catch (e) { }
   setLoad('Reading the comments…', 0.12);
   const raw0 = await (await fetch('stores.json')).json(); SPECIALS = raw0.filter(s => s.stadium); const raw = raw0.filter(s => !s.stadium);
+  await loadOwn(); mergeOwnStores(raw);
   raw.sort((a, b) => ((a.nw ? 1 : 0) - (b.nw ? 1 : 0)) || (CAT_ORDER.indexOf(a.c) - CAT_ORDER.indexOf(b.c)) || (b.l - a.l));
   REAL = raw.length; LANES = Math.ceil(REAL / PER_CORR);
   for (let i = REAL; i < LANES * PER_CORR; i++) raw.push({ u: '', n: '🔑 Free shop', c: 'Vacant', e: '🔑', d: '', l: 0, vacant: true });
@@ -2911,7 +3011,7 @@ async function boot() {
   teleport(0, 231, 0, 200); cam.dist = 60; cam.pitch = 0.2;
   window.__g = { get SND() { return SND; }, mallVotes, renderer, teleport, cam, goToStore, get STORES() { return STORES; }, player, openSheet, closeSheets, addLucky, toggleDrive };
   try { renderer.compile(scene, camera); } catch (e) { } // prepare every material now, so the game doesn't freeze the first time you look somewhere new
-  setLoad('Ready!', 1); await nextFrame(); openFromLink(); statsBoot(); setInterval(() => statsCall(), 120000);
+  setLoad('Ready!', 1); await nextFrame(); openFromLink(); gotoOwnAfterBuy(); statsBoot(); setInterval(() => statsCall(), 120000);
   $('loading').style.display = 'none';
   { const BD = activeBdays().filter(b => b.off === 0); if (BD.length) setTimeout(() => toast('🎂 Happy Birthday ' + BD.map(b => b.name || '@' + b.u).join(', ') + '! 🎉 See the ⭐ Lucky Wall'), 4500); }
   requestAnimationFrame(loop);
