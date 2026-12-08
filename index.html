@@ -2798,43 +2798,43 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) relea
 const ADS = { rw: null, rwReady: false, lastInt: 0, start: Date.now(), busy: false, banner: false };
 const pga = () => (window.__pgReady && window.pgAds) ? window.pgAds : null;
 function adPause(on) { if (on) releaseControls(); try { if (!SND.ctx) return; if (on) SND.ctx.suspend(); else if (SND.on) SND.ctx.resume(); } catch (e) { } }
-function loadRewarded() {
-  const A = pga(); if (!A || ADS.rw) return;
-  try {
-    const ad = A.requestOutOfPageAd('rewarded'); ADS.rw = ad; ADS.rwReady = ad.state === 'ready';
-    ad.addEventListener('ready', () => { if (ADS.rw === ad) ADS.rwReady = true; });
-    ad.addEventListener('empty', () => { if (ADS.rw === ad) { ADS.rw = null; ADS.rwReady = false; setTimeout(loadRewarded, 60000); } });
-  } catch (e) { ADS.rw = null; setTimeout(loadRewarded, 60000); }
+// note: requestOutOfPageAd / requestPageAd return a Promise that resolves to the ad object
+async function getAd(type) { const A = pga(); if (!A) return null; try { return await A.requestOutOfPageAd(type); } catch (e) { return null; } }
+function waitReady(ad, ms) { return new Promise(res => { if (!ad) return res(false); if (ad.state === 'ready') return res(true); let d = false; const f = v => { if (!d) { d = true; res(v); } }; try { ad.addEventListener('ready', () => f(true)); ad.addEventListener('empty', () => f(false)); } catch (e) { f(false); } setTimeout(() => f(ad.state === 'ready'), ms); }); }
+async function loadRewarded() {
+  if (!pga() || ADS.rw || ADS.rwLoading) return; ADS.rwLoading = true;
+  const ad = await getAd('rewarded'); ADS.rwLoading = false; if (!ad) { setTimeout(loadRewarded, 60000); return; }
+  ADS.rw = ad; ADS.rwReady = ad.state === 'ready';
+  if (!(await waitReady(ad, 30000)) && ADS.rw === ad) { ADS.rw = null; ADS.rwReady = false; setTimeout(loadRewarded, 60000); return; }
+  if (ADS.rw === ad) ADS.rwReady = true;
 }
-function showRewarded(onReward) {
-  const ad = ADS.rw;
-  if (!ad || !ADS.rwReady || ADS.busy) { toast('🎬 No video right now — try again in a minute'); if (!ad) loadRewarded(); return; }
-  ADS.rw = null; ADS.rwReady = false; ADS.busy = true; let got = false;
-  ad.addEventListener('rewarded', () => { if (got) return; got = true; try { onReward(); } catch (e) { } });
-  ad.addEventListener('closed', () => { ADS.busy = false; adPause(false); ADS.lastInt = Date.now(); if (!got) toast('🎬 Watch the whole video to get the coins'); setTimeout(loadRewarded, 1500); });
-  closeSheets(); adPause(true);
-  try { ad.show(); } catch (e) { ADS.busy = false; adPause(false); setTimeout(loadRewarded, 1500); }
+function playOOP(ad, onReward) {
+  ADS.busy = true; let got = false;
+  ad.addEventListener('rewarded', () => { if (got) return; got = true; try { onReward && onReward(); } catch (e) { } });
+  ad.addEventListener('closed', () => { ADS.busy = false; adPause(false); ADS.lastInt = Date.now(); if (onReward && !got) toast('🎬 Watch the whole video to get the coins'); if (onReward) setTimeout(loadRewarded, 1500); });
+  if (onReward) closeSheets(); adPause(true);
+  try { ad.show(); } catch (e) { ADS.busy = false; adPause(false); if (onReward) setTimeout(loadRewarded, 1500); }
+}
+async function showRewarded(onReward) {
+  if (ADS.busy) return;
+  if (!pga()) { toast('🎬 Videos are still loading — try again in a moment'); return; }
+  if (ADS.rw && ADS.rwReady) { const ad = ADS.rw; ADS.rw = null; ADS.rwReady = false; return playOOP(ad, onReward); }
+  toast('🎬 Loading a video…');
+  let ad = ADS.rw; ADS.rw = null; ADS.rwReady = false; if (!ad) ad = await getAd('rewarded');
+  if (ad && await waitReady(ad, 8000)) playOOP(ad, onReward);
+  else { toast('🎬 No video available right now — try again in a few minutes'); setTimeout(loadRewarded, 60000); }
 }
 // full-screen ad at a natural break (job finished): not in the first 2 minutes, then at most once every 3 minutes
-function afterBreak() {
-  const A = pga(), now = Date.now();
-  if (!A || ADS.busy || now - ADS.start < 120000 || now - ADS.lastInt < 180000) return;
-  ADS.lastInt = now; let ad;
-  try { ad = A.requestOutOfPageAd('interstitial'); } catch (e) { return; }
-  let fired = false;
-  const go = () => {
-    if (fired) return; fired = true;
-    setTimeout(() => {
-      if (ADS.busy) return; ADS.busy = true; adPause(true);
-      ad.addEventListener('closed', () => { ADS.busy = false; adPause(false); ADS.lastInt = Date.now(); });
-      try { ad.show(); } catch (e) { ADS.busy = false; adPause(false); }
-    }, 1500); // let the player see their coins first
-  };
-  if (ad.state === 'ready') go(); else { ad.addEventListener('ready', go); setTimeout(() => { fired = true; }, 8000); }
+async function afterBreak() {
+  const now = Date.now();
+  if (!pga() || ADS.busy || now - ADS.start < 120000 || now - ADS.lastInt < 180000) return;
+  ADS.lastInt = now;
+  const ad = await getAd('interstitial');
+  if (ad && await waitReady(ad, 6000)) setTimeout(() => { if (!ADS.busy) playOOP(ad, null); }, 1500); // let the player see their coins first
 }
-function loadJobsBanner() {
+async function loadJobsBanner() {
   const A = pga(); if (!A || ADS.banner) return; ADS.banner = true;
-  try { const b = A.requestPageAd({ el: 'pgBanner1', type: 'banner_1', sizes: [[320, 100], [320, 50], [300, 50], 'fluid'] }); b.addEventListener('empty', () => { $('pgBanner1').style.minHeight = '0'; }); } catch (e) { ADS.banner = false; }
+  try { const b = await A.requestPageAd({ el: 'pgBanner1', type: 'banner_1', sizes: [[320, 100], [320, 50], [300, 50], 'fluid'] }); b && b.addEventListener && b.addEventListener('empty', () => { $('pgBanner1').style.minHeight = '0'; }); } catch (e) { }
 }
 { const t = setInterval(() => { if (pga()) { clearInterval(t); setTimeout(loadRewarded, 2000); } }, 1000); }
 boot().catch(err => { $('ltxt').textContent = 'Oops: ' + err.message; console.error(err); });
