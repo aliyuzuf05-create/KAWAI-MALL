@@ -2306,6 +2306,7 @@ function startPhoto() { closeSheets(); photoMode = true; document.body.classList
 /* ---- ⚙️ settings & language ---- */
 const SETTINGS = { gfx: 'high', fest: 'auto', lang: 'ml' };
 try { Object.assign(SETTINGS, JSON.parse(localStorage.getItem('city_settings') || '{}')); } catch (e) { }
+if (!SETTINGS.gfxUser) { const ua = navigator.userAgent || ''; if (/Instagram|FBAN|FBAV|FB_IAB/i.test(ua) || (navigator.deviceMemory && navigator.deviceMemory <= 3) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4)) SETTINGS.gfx = 'low'; }
 const saveSet = () => { try { localStorage.setItem('city_settings', JSON.stringify(SETTINGS)); } catch (e) { } };
 const UI_TXT = {
   bSearch: ['🔍 My store', '🔍 मेरी दुकान'], bPlaces: ['🗺️ Places', '🗺️ जगहें'], bJobs: ['💼 Jobs', '💼 काम'], bLucky: ['⭐ Lucky Wall', '⭐ लकी वॉल'],
@@ -2314,10 +2315,11 @@ const UI_TXT = {
 };
 function applyLang() { const i = SETTINGS.lang === 'en' ? 1 : 0; for (const id in UI_TXT) { const el = $(id); if (el) el.textContent = UI_TXT[id][i]; } $('q').placeholder = i ? 'Instagram ID या दुकान का नाम लिखो…' : 'Type Instagram ID or shop name…'; }
 function applyGfx() {
-  const low = SETTINGS.gfx === 'low'; renderer.setPixelRatio(low ? 1 : Math.min(devicePixelRatio, 1.5)); renderer.setSize(innerWidth, innerHeight);
-  camera.far = low ? 800 : 1300; camera.updateProjectionMatrix(); if (clouds) clouds.visible = !low; GFX_LOW = low;
+  const low = SETTINGS.gfx === 'low', ultra = low && PERF.ultra; renderer.setPixelRatio(ultra ? 0.75 : low ? 1 : Math.min(devicePixelRatio, 1.5)); renderer.setSize(innerWidth, innerHeight);
+  camera.far = ultra ? 520 : low ? 800 : 1300; if (scene.fog) scene.fog.far = Math.min(scene.fog.far, camera.far); camera.updateProjectionMatrix(); if (clouds) clouds.visible = !low; GFX_LOW = low;
 }
 var GFX_LOW = false;
+const PERF = { ultra: false, t: 0, n: 0, worst: 0, checks: 0 };
 function renderSettings() {
   const b = $('setBody'); b.innerHTML = ''; const en = SETTINGS.lang === 'en';
   const sec = (title, opts) => { const t = document.createElement('div'); t.className = 'muted'; t.textContent = title; b.appendChild(t); const w = document.createElement('div'); w.className = 'opt'; opts.forEach(([txt, on, fn]) => { const bt = document.createElement('button'); bt.className = 'btn' + (on ? ' on' : ''); bt.textContent = txt; bt.onclick = () => { fn(); renderSettings(); }; w.appendChild(bt); }); b.appendChild(w); };
@@ -2327,7 +2329,7 @@ function renderSettings() {
   sec(en ? '🌞 Time of day' : '🌞 Time of day', [[en ? 'Day & night' : 'Day & night', !WORLD.alwaysDay, () => { WORLD.alwaysDay = false; try { localStorage.setItem('city_alwaysday', '0'); } catch (e) { } }], [en ? 'Always day' : 'Always day', WORLD.alwaysDay, () => { WORLD.alwaysDay = true; try { localStorage.setItem('city_alwaysday', '1'); } catch (e) { } }], [en ? 'Night now' : 'Night now', false, () => { WORLD.alwaysDay = false; WORLD.t0 = performance.now() / 1000 - WORLD.dayLen * 0.62; }]]);
   sec(en ? '🌧️ Weather' : '🌧️ Weather', [[en ? 'Rain now' : 'Rain now', WORLD.rainTarget > 0, () => { WORLD.rainTarget = 1; WORLD.nextWeather = 120; }], [en ? 'Clear sky' : 'Clear sky', WORLD.rainTarget === 0, () => { WORLD.rainTarget = 0; WORLD.nextWeather = 400; }]]);
   const F = SETTINGS.fest; sec(en ? '🎉 Festival decorations' : '🎉 Festival decorations', [['Auto', F === 'auto'], ['🌼 Onam', F === 'onam'], ['🎄 Christmas', F === 'christmas'], ['🌙 Eid', F === 'eid'], ['🪔 Diwali', F === 'diwali'], [en ? 'None' : 'None', F === 'none']].map(([t, on], i) => [t, on, () => { SETTINGS.fest = ['auto', 'onam', 'christmas', 'eid', 'diwali', 'none'][i]; saveSet(); setFestival(SETTINGS.fest); }]));
-  sec(en ? '📱 Graphics' : '📱 Graphics', [[en ? 'High' : 'High', SETTINGS.gfx === 'high', () => { SETTINGS.gfx = 'high'; saveSet(); applyGfx(); }], [en ? 'Low (faster)' : 'Low (faster)', SETTINGS.gfx === 'low', () => { SETTINGS.gfx = 'low'; saveSet(); applyGfx(); }]]);
+  sec(en ? '📱 Graphics' : '📱 Graphics', [[en ? 'High' : 'High', SETTINGS.gfx === 'high', () => { SETTINGS.gfx = 'high'; SETTINGS.gfxUser = 1; PERF.ultra = false; saveSet(); applyGfx(); }], [en ? 'Low (faster)' : 'Low (faster)', SETTINGS.gfx === 'low', () => { SETTINGS.gfx = 'low'; SETTINGS.gfxUser = 1; saveSet(); applyGfx(); }]]);
   sec('🔤 Language / भाषा', [['English', !en, () => { SETTINGS.lang = 'ml'; saveSet(); applyLang(); }], ['हिंदी', en, () => { SETTINGS.lang = 'en'; saveSet(); applyLang(); }]]);
   const note = document.createElement('div'); note.className = 'muted'; note.textContent = en ? 'भाषा बदलने से मेनू और बटन बदलते हैं; शहर के बोर्ड अंग्रेज़ी में ही रहेंगे।' : 'Language changes the menus and buttons; signs in the city stay in English.'; b.appendChild(note);
   openSheet('setSheet');
@@ -2682,6 +2684,7 @@ function loop(now) {
   if (frame % 6 === 0) drawMini();
   if (frame % 10 === 0) updateProductLOD();
   if ((whereT += dt) > 0.5) { whereT = 0; $('where').textContent = whereAmI(player.drive ? car.pos : player.pos); }
+  perfWatch(dt);
   renderer.render(scene, camera);
 }
 
@@ -2723,6 +2726,7 @@ async function boot() {
 
   teleport(0, 231, 0, 200); cam.dist = 60; cam.pitch = 0.2;
   window.__g = { get SND() { return SND; }, mallVotes, renderer, teleport, cam, goToStore, get STORES() { return STORES; }, player, openSheet, closeSheets, addLucky, toggleDrive };
+  try { renderer.compile(scene, camera); } catch (e) { } // prepare every material now, so the game doesn't freeze the first time you look somewhere new
   setLoad('Ready!', 1); await nextFrame(); openFromLink(); statsBoot(); setInterval(() => statsCall(), 120000);
   $('loading').style.display = 'none';
   { const BD = activeBdays().filter(b => b.off === 0); if (BD.length) setTimeout(() => toast('🎂 Happy Birthday ' + BD.map(b => b.name || '@' + b.u).join(', ') + '! 🎉 See the ⭐ Lucky Wall'), 4500); }
@@ -2779,6 +2783,20 @@ function dailyReward() {
   saveEcon(true); openSheet('dailySheet');
 }
 
+
+
+/* ---- automatic speed: if the phone can't keep up, lower the graphics by itself (unless the player picked a setting) ---- */
+function perfWatch(dt) {
+  if (SETTINGS.gfxUser || document.hidden || ADS.busy) return;
+  PERF.t += dt; PERF.n++;
+  if (PERF.t < 4) return;
+  const fps = PERF.n / PERF.t; PERF.t = 0; PERF.n = 0; PERF.checks++;
+  if (PERF.checks < 2) return; // skip the first seconds while everything loads
+  if (fps < 38 && SETTINGS.gfx !== 'low') { SETTINGS.gfx = 'low'; saveSet(); applyGfx(); toast('⚡ Graphics lowered so the game runs smoother'); }
+  else if (fps < 26 && SETTINGS.gfx === 'low' && !PERF.ultra) { PERF.ultra = true; applyGfx(); }
+}
+// hide the jobs-menu banner while the menu is closed, so the ad does not use the phone in the background
+setInterval(() => { const el = $('pgBanner1'); if (el) el.style.display = $('jobsSheet').classList.contains('open') ? 'flex' : 'none'; }, 500);
 
 /* ---- anti-stuck: bring the player back if they ever end up outside the world, and never leave the joystick "held" ---- */
 function rescuePlayer(msg) { closeSheets(); if (JOB && JOB.type === 'goto') endJob(); teleport(GLIFT.x, GLIFT.z + 8, GLIFT.x, GLIFT.z + 30); toast(msg || '✨ Back at the mall entrance'); }
