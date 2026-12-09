@@ -1591,6 +1591,7 @@ function updateCtx() {
   if (!player.drive && d(THEATRE) < 24) return setCtx('🎬 Movie ticket • 80🪙', () => { if (pay(80)) { sfx('buy'); startMovie(); } });
   if (!player.drive && d(HOSP) < 45 && ECON.energy < 60) return setCtx('🏥 See the doctor • 50🪙', () => { if (pay(50)) { ECON.energy = 100; saveEcon(true); updateWallet(); toast('🏥 Full energy now! ⚡ 100'); } });
   if (!player.drive && d(GYM) < 45) return setCtx('💪 Workout • 30🪙', () => { if (pay(30)) { ECON.energy = 100; saveEcon(true); updateWallet(); toast('💪 Super workout! ⚡ 100'); } });
+  if (!player.drive && !player.home && SBOX.on && Math.hypot(P.x - SBOX.x, P.z - SBOX.z) < 10) return setCtx('🎁 Open the Secret Box!', openSecretBox);
   setCtx(null);
 }
 function boardBus(b) { if (!pay(10)) return; sfx('buy'); player.bus = b; missionTick('bus'); toast('🚌 You’re on the bus! Get off at any stop'); }
@@ -2834,6 +2835,44 @@ function huntArrive() {
   if (JOB.i >= 5) { ECON.huntWeek = weekKey(); chestMesh.visible = false; endJob(); earn(300, '🏆 Treasure found! 🪙 +300'); ECON.badges = ECON.badges || []; const bn = '🗺️ Treasure Hunter'; if (!ECON.badges.includes(bn)) ECON.badges.push(bn); saveEcon(true); return; }
   toast('✨ Found it! Next clue…'); nextClue();
 }
+/* ---- 🎁 SECRET BOX HUNT (real gift!) — place + code come from /api/secretbox, never written in this file ---- */
+const SBOX = { on: false, x: 0, z: 0, mesh: null };
+const T = (en, hi) => (SETTINGS.lang === 'en') ? hi : en; // same language switch as the daily reward
+async function loadSecretBox() {
+  try {
+    const j = await (await fetch('/api/secretbox', { cache: 'no-store' })).json();
+    const g = $('boxGoal');
+    if (!j.on) { if (g) g.style.display = 'none'; return; }
+    Object.assign(SBOX, { on: true, x: j.x, z: j.z, hint: j.hint });
+    const b = new Batch();
+    b.box(0, 0.9, 0, 1.8, 1.8, 1.8, '#ff4fa3'); b.box(0, 0.9, 0, 1.86, 1.86, 0.35, '#ffd54f'); b.box(0, 0.9, 0, 0.35, 1.86, 1.86, '#ffd54f');
+    b.box(-0.35, 2, 0, 0.6, 0.35, 0.35, '#ffd54f'); b.box(0.35, 2, 0, 0.6, 0.35, 0.35, '#ffd54f'); b.box(0, 1, 0.95, 0.5, 0.6, 0.08, '#7e57c2');
+    SBOX.mesh = new THREE.Mesh(b.geo(), LAMBERT); SBOX.mesh.position.set(SBOX.x, 0, SBOX.z); scene.add(SBOX.mesh);
+    setInterval(() => { if (SBOX.mesh) { const t = Date.now() / 600; SBOX.mesh.position.y = 0.25 + Math.sin(t) * 0.25; SBOX.mesh.rotation.y = t * 0.4; } }, 50);
+    if (g) g.innerHTML = '🎁 <b>SECRET BOX HUNT LIVE!</b><br><span style="font-weight:600">' + T('Find the box • DM us its code • win a FREE gift', 'बॉक्स ढूंढो • कोड DM करो • FREE गिफ्ट जीतो') + '</span>';
+    if (g) { g.style.cursor = 'pointer'; g.onclick = showHuntInfo; }
+  } catch (e) { }
+}
+function huntCard(title, text) {
+  $('cInsta').style.display = ''; $('cShare').style.display = 'none'; showStoreStats(null);
+  $('cEmo').textContent = '🎁'; $('cEmo').style.background = '#ffe3f1'; $('cName').textContent = title;
+  const url = 'https://www.instagram.com/kawaaii_mall/'; $('cId').textContent = '@kawaaii_mall'; $('cId').href = url; $('cInsta').href = url; $('cInsta').textContent = '📩 Open @kawaaii_mall to DM';
+  $('cCat').textContent = '🎁 Secret Box Hunt'; $('cLane').textContent = '📍 ' + CONFIG.cityName; $('cLikes').textContent = '💖';
+  $('cText').textContent = text;
+  $('cLuckyBtn').style.display = 'none'; $('cShopTitle').style.display = 'none'; $('cShop').style.display = 'none'; cardStore = null; openSheet('card');
+}
+function showHuntInfo() {
+  huntCard('🎁 Secret Box Hunt', T('A pink Secret Box is hidden somewhere in ' + CONFIG.cityName + '. Inside is a secret code.\n\n✅ To play: follow @kawaaii_mall and mention 3 friends in the comments of our hunt reel\n1️⃣ Find the box and walk up to it\n2️⃣ Tap “🎁 Open the Secret Box!”\n3️⃣ Send the code to @kawaaii_mall in DM\n\n🏆 The FIRST correct code in our DM wins the kawaii gift box FREE!\n🆓 Free to play — no coins or payment needed.\n\n💡 Clues come in our reels.', 'एक गुलाबी Secret Box ' + CONFIG.cityName + ' में छुपा है। उसके अंदर एक secret code है।\n\n✅ खेलने के लिए: @kawaaii_mall को follow करो और hunt reel पर 3 दोस्तों को mention करो\n1️⃣ बॉक्स ढूंढो और उसके पास जाओ\n2️⃣ “🎁 Open the Secret Box!” दबाओ\n3️⃣ कोड @kawaaii_mall को DM करो\n\n🏆 DM में सबसे पहला सही कोड = kawaii gift box FREE!\n🆓 फ्री है — कोई कॉइन या पैसे नहीं लगते।\n\n💡 Clues हमारी reels में आएंगे।') + (SBOX.hint ? '\n\n🗺️ Clue: ' + SBOX.hint : ''));
+}
+async function openSecretBox() {
+  const P = player.pos; const first = !ECON.sbox;
+  try {
+    const j = await (await fetch('/api/secretbox', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ x: P.x, z: P.z, first }) })).json();
+    if (!j.code) { toast(j.far ? '🎁 Go closer to the box!' : '😢 This hunt is over — watch our reels for the next one'); return; }
+    ECON.sbox = j.code; saveEcon(true); sfx('coin');
+    huntCard('🎉 You found the Secret Box!', T('Your secret code:\n\n🔑  ' + j.code + '\n\n📩 Quick! Send this code to @kawaaii_mall in DM.\n✅ Make sure you follow us + mentioned 3 friends on the hunt reel.\n🏆 The FIRST correct code wins the kawaii gift box FREE!\n🤫 Don’t post the code in comments — someone will copy it 😉', 'तुम्हारा secret code:\n\n🔑  ' + j.code + '\n\n📩 जल्दी! ये कोड @kawaaii_mall को DM करो।\n✅ ध्यान रहे: follow + hunt reel पर 3 दोस्तों को mention।\n🏆 DM में सबसे पहला सही कोड = gift box FREE!\n🤫 कोड कमेंट में मत डालना — कोई कॉपी कर लेगा 😉'));
+  } catch (e) { toast('📶 No internet — try again'); }
+}
 /* ---- 🛵 scooter, 🚲 bicycle ---- */
 const VEH = { car: { max: 1, fuel: true }, scooter: { max: 0.75, fuel: true, price: 800 }, bike: { max: 0.45, fuel: false, price: 300 } };
 let vehMeshes = {};
@@ -3012,7 +3051,7 @@ async function boot() {
   buildGifts();
   apartments(-120, -620, '🏢 SUNSHINE HOMES');
   apartments(-600, -120, '🏢 PINKY GREENS'); apartments(-600, 120, '🏢 PINKY GARDENS'); apartments(-600, 360, '🏢 PALM VILLAS');
-  lakePark(-600, -360); railway(-120); airport(); cityHall(120, 360); secretBox(96, 334); petrol(-120, 360); welcomeArch(); busStops(); beach();
+  lakePark(-600, -360); railway(-120); airport(); cityHall(120, 360); petrol(-120, 360); welcomeArch(); busStops(); beach();
   waterPark(WPARK.x, WPARK.z); hauntedHouse(HAUNT.x, HAUNT.z); zoo(ZOO.x, ZOO.z); emergency();
   football(FOOT.x, FOOT.z, (SPECIALS[0] && SPECIALS[0].u) || '');
   treeZone(-740, -740, -730, 740, 20, true); treeZone(-90, 280, -60, 330, 4);
@@ -3031,6 +3070,7 @@ async function boot() {
   $('loading').style.display = 'none';
   { const BD = activeBdays().filter(b => b.off === 0); if (BD.length) setTimeout(() => toast('🎂 Happy Birthday ' + BD.map(b => b.name || '@' + b.u).join(', ') + '! 🎉 See the ⭐ Lucky Wall'), 4500); }
   requestAnimationFrame(loop);
+  loadSecretBox();
   toast('👋 ' + CONFIG.mallName + ' — welcome! Tap 🔍 to find your store');
   const today = new Date().toISOString().slice(0, 10); updateWallet(); syncBoard(!!ECON.me);
   setTimeout(dailyReward, 2600);
