@@ -2878,7 +2878,7 @@ async function loadSecretBox() {
       b.box(0, 0.6, 0, 1.2, 1.2, 1.2, '#ff4fa3'); b.box(0, 0.6, 0, 1.24, 1.24, 0.25, '#ffd54f'); b.box(0, 0.6, 0, 0.25, 1.24, 1.24, '#ffd54f');
       b.box(-0.25, 1.35, 0, 0.4, 0.25, 0.25, '#ffd54f'); b.box(0.25, 1.35, 0, 0.4, 0.25, 0.25, '#ffd54f');
       SBOX.mesh = new THREE.Mesh(b.geo(), LAMBERT); SBOX.mesh.position.set(SBOX.s.cx + 2.2, 0, SBOX.s.cz - SBOX.s.f * 2); scene.add(SBOX.mesh);
-      setInterval(() => { if (SBOX.mesh) { const t = Date.now() / 600; SBOX.mesh.position.y = 0.15 + Math.sin(t) * 0.12; SBOX.mesh.rotation.y = t * 0.4; } }, 50);
+      setInterval(() => { const m = SBOX.mesh; if (!m) return; const t = Date.now() / 600; m.position.y = 0.15 + Math.sin(t) * 0.12; m.rotation.y = t * 0.4; m.visible = !TOUR.on && !player.drive && Math.hypot(player.pos.x - m.position.x, player.pos.z - m.position.z) < 22; }, 50); // only seen up close on foot — no spotting it from the sky or the drone tour
     }
     if (g) { g.innerHTML = '🎁 <b>SECRET BOX HUNT LIVE!</b><br><span style="font-weight:600">' + T('Find the box • DM us its code • win a FREE gift • tap for 💡 hints', 'बॉक्स ढूंढो • कोड DM करो • FREE गिफ्ट जीतो • 💡 hints के लिए टैप करो') + '</span>'; g.style.cursor = 'pointer'; g.onclick = showHuntInfo; }
   } catch (e) { }
