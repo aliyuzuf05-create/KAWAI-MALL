@@ -825,9 +825,10 @@ const GIFTS = [
   { u: 'p.a.r.t.h.__45_edits', t: 'hotel', k: 'hotel', e: '🏨', n: 'Parth Grand Hotel', x: 185, z: -640, said: 'Hotel' },
   { u: 'justttt.arya', t: 'pool', k: 'swimming pool', e: '🏊', n: 'Arya Swimming Pool', x: 120, z: -545, said: 'Swimming pool' },
   { u: 'shaurya_gautam_vlogs95', t: 'arcade', k: 'gaming zone', e: '🕹️', n: 'Aura Arena Gaming Zone', x: 360, z: -548, said: 'Aura arena gaming zone jisme bohot sare game ho', most: 1 },
+  { u: 'pariprajapati825', t: 'candy', k: 'candy world', e: '🍭', n: "Pari's Candy World", x: 246, z: -548, said: '20 days of commenting this please make a candy world of pari 😢😢', most: 1 },
   { u: 'aliza_ajmal12', t: 'airport', k: 'airport', e: '✈️', n: 'Aliza International Airport', x: 522, z: 0, px: 470, pz: 0, said: 'Plz mera airport plzzzz', built: 1 },
 ];
-GIFTS.forEach(g => { if (g.px === undefined) { g.px = g.x; g.pz = g.z + (g.t === 'pool' ? 32 : g.t === 'hotel' ? 30 : 48); } });
+GIFTS.forEach(g => { if (g.px === undefined) { g.px = g.x; g.pz = g.z + (g.t === 'pool' ? 32 : g.t === 'hotel' ? 30 : g.t === 'candy' ? 34 : 48); } });
 function giftSign(g, x, y, z, w, h, bg) { label([g.e + ' ' + g.n.toUpperCase(), '@' + g.u + '’s ' + g.k + ' 💖'], x, y, z, w, h, '+z', bg, '#fff', { border: '#ffe066' }); }
 function buildGifts() {
   for (const g of GIFTS) {
@@ -868,6 +869,19 @@ function buildGifts() {
       city.box(x, 0.12, z + 30, 62, 0.1, 18, '#e1bee7');
       for (let i = 0; i < 4; i++) { const ax = x - 21 + i * 14; solid(ax, 3, z + 27, 4, 6, 3, ['#ff4fa3', '#4fc3f7', '#ffe066', '#66bb6a'][i]); city.box(ax, 4.2, z + 28.6, 3, 2.2, 0.2, '#1a237e'); city.sph(ax, 6.6, z + 27, 1, '#ffffff'); }
       giftSign(g, x, 12, z + 19.9, 46, 7, '#6a1b9a');
+    } else if (g.t === 'candy') {
+      // 🍭 candy world: a pink candy house with a giant cupcake on top, lollipops, candy canes and gumdrops all around
+      building(x, z, 50, 30, 14, '#ffc1e3', { win: '#fff3fa', trim: '#ff4fa3' });
+      for (let i = 0; i < 9; i++) city.box(x - 24 + i * 6, 14.4, z + 15.2, 3, 0.8, 0.6, i % 2 ? '#ffffff' : '#ff4fa3');
+      city.cyl(x, 17, z - 2, 9, 6, '#ffb74d'); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; city.box(x + Math.cos(a) * 9, 17, z - 2 + Math.sin(a) * 9, 1.2, 6, 1.2, '#ff8a65'); }
+      city.sph(x, 22, z - 2, 9, '#fff0f6'); city.sph(x, 27, z - 2, 6, '#ff80ab'); city.sph(x, 32, z - 2, 2.2, '#e53935'); city.cyl(x + 0.6, 35, z - 2, 0.25, 3, '#2e7d32');
+      for (let i = 0; i < 14; i++) { const a = i * 2.4; city.box(x + Math.cos(a) * 6, 24 + (i % 3), z - 2 + Math.sin(a) * 6, 0.5, 1.4, 0.5, ['#4fc3f7', '#ffe066', '#66bb6a', '#ba68c8'][i % 4]); }
+      const pops = [[-30, 6, '#ff4fa3'], [30, 6, '#4fc3f7'], [-22, 30, '#ffe066'], [22, 30, '#ba68c8'], [-34, 22, '#66bb6a'], [34, 22, '#ff7043']];
+      for (const [dx, dz, col] of pops) { solid(x + dx, 5, z + dz, 0.7, 10, 0.7, '#ffffff'); city.add(USPH, col, x + dx, 12, z + dz, 4.2, 4.2, 1.2); city.add(USPH, '#ffffff', x + dx, 12, z + dz + 0.5, 2.2, 2.2, 1); city.add(USPH, col, x + dx, 12, z + dz + 0.8, 1.2, 1.2, 1); }
+      for (const dx of [-14, 14]) { for (let i = 0; i < 8; i++) solid(x + dx, 0.75 + i * 1.5, z + 24, 1.4, 1.5, 1.4, i % 2 ? '#ffffff' : '#e53935'); for (let i = 0; i < 4; i++) city.box(x + dx + (dx < 0 ? -1 : 1) * (i * 0.9), 12.5 + Math.sin(i / 3 * 3.14) * 2, z + 24, 1.4, 1.4, 1.4, i % 2 ? '#ffffff' : '#e53935'); }
+      for (let i = 0; i < 10; i++) city.sph(x - 22 + i * 4.9, 1, z + 40 + (i % 2) * 2, 1.4, ['#ff4fa3', '#ffe066', '#66bb6a', '#4fc3f7', '#ba68c8'][i % 5]);
+      city.box(x, 0.12, z + 30, 56, 0.1, 22, '#ffe3f1'); for (let i = 0; i < 7; i++) city.box(x - 21 + i * 7, 0.15, z + 30, 3.5, 0.05, 22, '#ffffff');
+      giftSign(g, x, 9.5, z + 15.7, 40, 6.5, '#ff4fa3');
     } else if (g.t === 'pool') {
       city.box(x, 0.2, z, 86, 0.3, 42, '#ffffff'); city.box(x, 0.36, z, 72, 0.3, 28, '#29b6f6');
       for (let i = 1; i < 6; i++) city.box(x - 36 + i * 12, 0.55, z, 0.25, 0.15, 28, i % 2 ? '#ff4fa3' : '#ffe066');
