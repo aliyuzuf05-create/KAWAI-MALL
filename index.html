@@ -1593,7 +1593,7 @@ function updateCtx() {
   if (!player.drive && d(THEATRE) < 24) return setCtx('🎬 Movie ticket • 80🪙', () => { if (pay(80)) { sfx('buy'); startMovie(); } });
   if (!player.drive && d(HOSP) < 45 && ECON.energy < 60) return setCtx('🏥 See the doctor • 50🪙', () => { if (pay(50)) { ECON.energy = 100; saveEcon(true); updateWallet(); toast('🏥 Full energy now! ⚡ 100'); } });
   if (!player.drive && d(GYM) < 45) return setCtx('💪 Workout • 30🪙', () => { if (pay(30)) { ECON.energy = 100; saveEcon(true); updateWallet(); toast('💪 Super workout! ⚡ 100'); } });
-  if (!player.drive && !player.home && SBOX.s && Math.hypot(P.x - SBOX.mesh.position.x, P.z - SBOX.mesh.position.z) < 6) return setCtx('🎁 Open the Secret Box!', openSecretBox);
+  if (!player.drive && !player.home && SBOX.s && SBOX.mesh.visible && Math.hypot(P.x - SBOX.mesh.position.x, P.z - SBOX.mesh.position.z) < 10) return setCtx('🎁 Open the Secret Box!', openSecretBox);
   setCtx(null);
 }
 function boardBus(b) { if (!pay(10)) return; sfx('buy'); player.bus = b; missionTick('bus'); toast('🚌 You’re on the bus! Get off at any stop'); }
@@ -2878,7 +2878,7 @@ async function loadSecretBox() {
       b.box(0, 0.6, 0, 1.2, 1.2, 1.2, '#ff4fa3'); b.box(0, 0.6, 0, 1.24, 1.24, 0.25, '#ffd54f'); b.box(0, 0.6, 0, 0.25, 1.24, 1.24, '#ffd54f');
       b.box(-0.25, 1.35, 0, 0.4, 0.25, 0.25, '#ffd54f'); b.box(0.25, 1.35, 0, 0.4, 0.25, 0.25, '#ffd54f');
       SBOX.mesh = new THREE.Mesh(b.geo(), LAMBERT); SBOX.mesh.position.set(SBOX.s.cx + 2.2, 0, SBOX.s.cz - SBOX.s.f * 2); scene.add(SBOX.mesh);
-      setInterval(() => { const m = SBOX.mesh; if (!m) return; const t = Date.now() / 600; m.position.y = 0.15 + Math.sin(t) * 0.12; m.rotation.y = t * 0.4; m.visible = !TOUR.on && !player.drive && Math.hypot(player.pos.x - m.position.x, player.pos.z - m.position.z) < 22; }, 50); // only seen up close on foot — no spotting it from the sky or the drone tour
+      setInterval(() => { const m = SBOX.mesh; if (!m) return; const t = Date.now() / 600; m.position.y = 0.15 + Math.sin(t) * 0.12; m.rotation.y = t * 0.4; const S = SBOX.s; m.visible = !TOUR.on && !player.drive && Math.abs(player.pos.x - S.cx) < 3.8 && Math.abs(player.pos.z - S.cz) < 10; }, 50); // only seen when you walk INSIDE that shop — not from the lane, the sky or the drone tour
     }
     if (g) { g.innerHTML = '🎁 <b>SECRET BOX HUNT LIVE!</b><br><span style="font-weight:600">' + T('Find the box • DM us its code • win a FREE gift • tap for 💡 hints', 'बॉक्स ढूंढो • कोड DM करो • FREE गिफ्ट जीतो • 💡 hints के लिए टैप करो') + '</span>'; g.style.cursor = 'pointer'; g.onclick = showHuntInfo; }
   } catch (e) { }
