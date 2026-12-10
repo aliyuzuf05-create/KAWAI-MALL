@@ -1,4 +1,5 @@
 import { json, okId } from './_util.js';
+import { addRace } from './race.js';
 const TOP = 20;
 async function board(db) {
   const top = await db.prepare('SELECT id, coins AS c FROM players ORDER BY coins DESC LIMIT ?').bind(TOP).all();
@@ -23,6 +24,7 @@ export async function onRequestPost({ request, env }) {
     const mins = Math.max(0, (now - (old.updated || now)) / 60000);
     coins = Math.min(coins, old.coins + 400 + Math.round(600 * mins));
     if (coins !== old.coins) await env.DB.prepare('UPDATE players SET coins = ?, updated = ? WHERE id = ?').bind(coins, now, id).run();
+    try { await addRace(env.DB, id, coins - old.coins); } catch (e) { }
   }
   return json(await board(env.DB));
 }

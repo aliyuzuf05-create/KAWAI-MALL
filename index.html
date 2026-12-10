@@ -131,6 +131,7 @@ input.search:focus{border-color:var(--pink)}
 <div id="top" class="hud">
   <div class="pill"><span id="cityTitle">🏙️ City</span><small id="wallet" style="color:#b8860b">🪙 0</small><small id="where">📍 KAWAII MALL</small></div>
   <div class="pill" id="boxGoal" style="font-size:13px">🎁 Secret Box: <span id="boxTxt"></span><span style="display:block;height:7px;border-radius:9px;background:#f3d6e6;margin-top:3px;overflow:hidden"><i id="boxBar" style="display:block;height:100%;width:0;background:linear-gradient(90deg,#ff4fa3,#ff9a3c)"></i></span></div>
+  <div class="pill" id="raceGoal" style="font-size:13px;cursor:pointer;display:none">🏆 <b>1 LAKH RACE</b> • <span id="raceTxt">tap</span><span style="display:block;height:7px;border-radius:9px;background:#f3d6e6;margin-top:3px;overflow:hidden"><i id="raceBar" style="display:block;height:100%;width:0;background:linear-gradient(90deg,#7e57c2,#ff4fa3)"></i></span></div>
   <div class="row">
     <button class="btn pink" id="bSearch">🔍 My store</button>
     <button class="btn" id="bPlaces">🗺️ Places</button>
@@ -2836,6 +2837,29 @@ function huntArrive() {
   if (JOB.i >= 5) { ECON.huntWeek = weekKey(); chestMesh.visible = false; endJob(); earn(300, '🏆 Treasure found! 🪙 +300'); ECON.badges = ECON.badges || []; const bn = '🗺️ Treasure Hunter'; if (!ECON.badges.includes(bn)) ECON.badges.push(bn); saveEcon(true); return; }
   toast('✨ Found it! Next clue…'); nextClue();
 }
+/* ---- 🏆 1 LAKH RACE: first to EARN 1,00,000 coins this month wins a real gift (counted on the server, spending never hurts) ---- */
+const RACE = { goal: 100000, d: null };
+const fmtL = n => Number(n || 0).toLocaleString('en-IN');
+async function loadRace() {
+  try {
+    const j = await (await fetch('/api/race' + (ECON.me ? '?id=' + encodeURIComponent(ECON.me) : ''), { cache: 'no-store' })).json(); RACE.d = j; RACE.goal = j.goal || RACE.goal;
+    const g = $('raceGoal'); g.style.display = ''; g.onclick = openRace;
+    const me = j.me, e = me ? me.e : 0;
+    $('raceTxt').textContent = me ? (me.done ? '🎉 You finished!' : '🪙 ' + fmtL(e) + ' / 1,00,000 • #' + me.rank) : T('Win a REAL gift — tap', 'असली गिफ्ट जीतो — टैप करो');
+    $('raceBar').style.width = Math.min(100, e / RACE.goal * 100) + '%';
+  } catch (e) { }
+}
+function openRace() {
+  const j = RACE.d || { top: [], winners: [] }, me = j.me;
+  huntCard('🏆 1 Lakh Race', T('Earn 🪙 1,00,000 coins this month — the FIRST player to reach it wins a REAL kawaii gift! 🎁\n\n✅ Only coins you EARN count: taxi rides, deliveries, missions, gold coins, daily reward. Buying hints, stores or villas never lowers your score.\n🏪 You must set “This is my store” (your Instagram ID) to join.\n📩 Winner: DM @kawaaii_mall to claim the gift.\n🔄 Every month everyone starts again from zero.\n🆓 Free — coins can’t be bought.', 'इस महीने 🪙 1,00,000 coins कमाओ — जो सबसे पहले पहुंचेगा उसे असली kawaii गिफ्ट! 🎁\n\n✅ सिर्फ़ कमाए हुए coins गिने जाते हैं: टैक्सी, डिलीवरी, मिशन, सोने के सिक्के, daily reward। Hint, store या villa खरीदने से score कम नहीं होता।\n🏪 जुड़ने के लिए “This is my store” (अपनी Instagram ID) सेट करो।\n📩 विजेता: गिफ्ट के लिए @kawaaii_mall को DM करो।\n🔄 हर महीने सब फिर से ज़ीरो से शुरू।\n🆓 फ्री — coins खरीदे नहीं जा सकते।'));
+  $('cCat').textContent = '🏆 1 Lakh Race'; $('cLikes').textContent = '🪙';
+  const box = $('cShop'); $('cShopTitle').style.display = ''; $('cShopTitle').textContent = '🏁 ' + T('This month', 'इस महीने'); box.style.display = ''; box.innerHTML = '';
+  const row = (txt, hl) => { const d = document.createElement('div'); d.className = 'prod'; d.style.gridColumn = 'span 3'; d.style.textAlign = 'left'; if (hl) d.style.background = '#fff3c4'; d.textContent = txt; box.appendChild(d); };
+  row(me ? '🙋 You (@' + ECON.me + '): 🪙 ' + fmtL(me.e) + ' / 1,00,000 • #' + me.rank + (me.done ? ' 🎉' : '') : (ECON.me ? '🙋 @' + ECON.me + ': start earning to join!' : '⚠️ Go into your store and tap “🏪 This is my store” to join'), true);
+  (j.winners || []).forEach((w, i) => row(['🥇', '🥈', '🥉'][i] + ' @' + w.id + ' — reached 1 LAKH! 🎉', true));
+  (j.top || []).forEach((t, i) => row((i + 1) + '. @' + t.id + '   🪙 ' + fmtL(t.e) + '  (' + Math.floor(t.e / RACE.goal * 100) + '%)'));
+  if (!(j.top || []).length && !(j.winners || []).length) row(T('Nobody yet — be the first! 🚀', 'अभी कोई नहीं — पहले बनो! 🚀'));
+}
 /* ---- 🎁 SECRET BOX HUNT (real gift!) — the store, code and hints come from /api/secretbox, never written in this file ---- */
 const SBOX = { on: false, id: 0, store: '', s: null, mesh: null, hint0: '', total: 0 };
 const T = (en, hi) => (SETTINGS.lang === 'en') ? hi : en; // same language switch as the daily reward
@@ -3104,6 +3128,7 @@ async function boot() {
   { const BD = activeBdays().filter(b => b.off === 0); if (BD.length) setTimeout(() => toast('🎂 Happy Birthday ' + BD.map(b => b.name || '@' + b.u).join(', ') + '! 🎉 See the ⭐ Lucky Wall'), 4500); }
   requestAnimationFrame(loop);
   loadSecretBox();
+  loadRace(); setInterval(loadRace, 60000);
   toast('👋 ' + CONFIG.mallName + ' — welcome! Tap 🔍 to find your store');
   const today = new Date().toISOString().slice(0, 10); updateWallet(); syncBoard(!!ECON.me);
   setTimeout(dailyReward, 2600);
