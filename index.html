@@ -503,7 +503,7 @@ function apartments(cx, cz, title, building_ = true) {
     }
     i++;
   }
-  label([title, building_ ? 'Housing • Coming soon' : 'Housing'], cx, 5, cz + 82, 46, 9, '+z', '#7e57c2');
+  label([title, /HEIGHTS/.test(title) ? '🏢 Tower OPEN • 200 rooms • walk in!' : building_ ? 'Housing • Coming soon' : 'Housing'], cx, 5, cz + 82, 46, 9, '+z', '#7e57c2');
   city.box(cx - 20, 2.5, cz + 81.6, 0.6, 5, 0.6, '#555'); city.box(cx + 20, 2.5, cz + 81.6, 0.6, 5, 0.6, '#555');
   treeZone(cx - 105, cz + 50, cx + 105, cz + 75, 14);
 }
@@ -1352,7 +1352,7 @@ $('lPick').onclick = () => { const pool = STORES.filter(s => !s.vacant && !lucky
 $('lClear').onclick = () => { lucky = []; drawLucky(); renderLucky(); };
 $('lGo').onclick = () => { closeSheets(); teleport(LW.x, LW.z + 22, LW.x, LW.z); };
 function teleport(px, pz, tx, tz) {
-  player.floor2 = px > 1500; ROOF.on = false; player.home = px < -2000 ? 'estate' : false; player.bus = null; if (player.boat) { player.boat = false; BOATRIDE.on = false; }
+  player.floor2 = px > 1500; ROOF.on = false; if (pz < 3000) TWR.on = false; player.home = px < -2000 ? 'estate' : false; player.bus = null; if (player.boat) { player.boat = false; BOATRIDE.on = false; }
   if (player.drive) { player.drive = false; $('bDrive').textContent = '🚗'; }
   player.pos.set(px, 0, pz); player.vy = 0; const fx = tx - px, fz = tz - pz; cam.yaw = Math.atan2(-fx, -fz); player.mesh.rotation.y = Math.atan2(fx, fz);
   updateCamera(1, true);
@@ -1585,6 +1585,8 @@ function updateCtx() {
   if (ROOF.on) { if (Math.hypot(P.x - LIFT.x, P.z - (LIFT.z - 6)) < 7) return setCtx('🛗 Go down', () => goRoof(false)); return setCtx(null); }
   if (!player.drive && Math.hypot(P.x - LIFT.x, P.z - LIFT.z) < 6) return setCtx('🛗 To the rooftop ⬆️', () => goRoof(true));
   if (!player.drive && Math.hypot(P.x - GLIFT.x, P.z - GLIFT.z) < 9) return setCtx('🛗 2nd floor ⬆️ • Cinema • Kids', goFloor2);
+  if (TWR.on) return towerCtx(P);
+  if (!player.drive && !player.home && Math.hypot(P.x - TWR.door.x, P.z - (TWR.door.z + 3)) < 8) return setCtx('🏢 Enter Pinky Heights • 200 rooms', enterTower);
   if (player.floor2 && Math.hypot(P.x - DOWN.x, P.z - DOWN.z) < 6) return setCtx('⬇️ Ground floor', goGround);
   if (Math.hypot(P.x - 4000, P.z - 196) < 6 || Math.hypot(P.x - 6000, P.z - 196) < 6) return setCtx('⬇️ Ground floor', goGround);
   if (LANES > F4_LANES && Math.hypot(P.x - 4040, P.z - 196) < 6) return setCtx('⬆️ 4th floor • Lane ' + (F4_LANES + 1) + '-' + LANES, () => fadeTo('⬆️ 4th floor…', () => teleport(6000, 186, 6000, 150)));
@@ -2851,6 +2853,83 @@ function huntArrive() {
   if (JOB.i >= 5) { ECON.huntWeek = weekKey(); chestMesh.visible = false; endJob(); earn(300, '🏆 Treasure found! 🪙 +300'); ECON.badges = ECON.badges || []; const bn = '🗺️ Treasure Hunter'; if (!ECON.badges.includes(bn)) ECON.badges.push(bn); saveEcon(true); return; }
   toast('✨ Found it! Next clue…'); nextClue();
 }
+/* ---- 🏢 PINKY HEIGHTS: walk-in tower, 10 floors × 20 rooms (only the floor you're on is drawn) ---- */
+const TWR = { on: false, floor: 1, X: 0, Z: 6000, door: { x: 120, z: -340 }, plates: [], deco: null, signs: [] };
+const TRW = 22, TRD = 18, TCW = 4, TWH = 7; // room width, room depth, half corridor width, wall height
+const roomCX = i => -99 + i * TRW; // i = 0..9
+function roomRect(n) { const side = n <= 10 ? -1 : 1, i = (n - 1) % 10; const cx = TWR.X + roomCX(i), cz = TWR.Z + side * (TCW + TRD / 2); return { cx, cz, side, x0: cx - TRW / 2 + 0.6, x1: cx + TRW / 2 - 0.6, z0: cz - TRD / 2 + 0.6, z1: cz + TRD / 2 - 0.6 }; }
+function roomAt(p) { if (!TWR.on) return 0; for (let n = 1; n <= 20; n++) { const r = roomRect(n); if (p.x > r.x0 && p.x < r.x1 && p.z > r.z0 && p.z < r.z1) return n; } return 0; }
+function buildTower() {
+  const b = new Batch(), X = TWR.X, Z = TWR.Z, x0 = X - 110, x1 = X + 110, wc = '#fff1f7', tr = '#ff9ccf';
+  b.box(X - 10, 0.05, Z, 290, 0.1, 70, '#f3e5f5'); // floor
+  b.box(X + 0.5, 0.08, Z, 220, 0.05, TCW * 2, '#ffd6e8'); // corridor carpet
+  for (const side of [-1, 1]) {
+    const zw = Z + side * TCW, zo = Z + side * (TCW + TRD);
+    // corridor wall with a door gap (4 wide) for every room
+    for (let i = 0; i <= 10; i++) { const xa = i === 0 ? x0 : X + roomCX(i - 1) + 2, xb = i === 10 ? x1 : X + roomCX(i) - 2; if (xb > xa) solid((xa + xb) / 2, TWH / 2, zw, xb - xa, TWH, 0.6, wc, b); }
+    for (let i = 0; i < 10; i++) b.box(X + roomCX(i), TWH - 1, zw, 4, 2, 0.6, wc); // above the doors
+    solid(X, TWH / 2, zo, 220, TWH, 0.6, '#f8bbd0', b); // outer wall
+    for (let i = 0; i < 10; i++) b.box(X + roomCX(i), 3.6, zo - side * 0.35, 8, 3, 0.1, '#bbdefb'); // windows
+    for (let k = 0; k <= 10; k++) solid(X - 110 + k * TRW, TWH / 2, Z + side * (TCW + TRD / 2), 0.6, TWH, TRD, wc, b); // walls between rooms
+    for (let i = 0; i < 10; i++) { const r = roomRect(side < 0 ? i + 1 : i + 11); // fixed furniture (same place on every floor, so it can be solid)
+      solid(r.cx - 6, 0.8, r.cz + side * 5, 7, 1.6, 6, '#ffffff', b); // bed
+      solid(r.cx + 8.5, 3, r.cz + side * 6.5, 3.4, 6, 2, '#bcaaa4', b); // wardrobe
+    }
+  }
+  solid(x1, TWH / 2, Z, 0.6, TWH, TCW * 2, wc, b); // east end of corridor
+  // lift lobby at the west end
+  b.box(X - 128, 0.06, Z, 36, 0.1, 22, '#e1bee7');
+  solid(X - 128, TWH / 2, Z - 11, 36, TWH, 0.6, wc, b); solid(X - 128, TWH / 2, Z + 11, 36, TWH, 0.6, wc, b); solid(X - 146, TWH / 2, Z, 0.6, TWH, 22, '#ce93d8', b);
+  for (const dz of [-5, 5]) { b.box(X - 145.5, 3, Z + dz, 0.4, 6, 7, '#b0bec5'); b.box(X - 145.4, 3, Z + dz, 0.3, 6, 0.15, '#78909c'); }
+  b.box(X - 145.4, 6.4, Z, 0.3, 0.8, 3, '#ff4fa3');
+  for (const dz of [-8, 8]) { b.cyl(X - 120, 1, Z + dz, 1.2, 2, '#8d6e63'); b.sph(X - 120, 3, Z + dz, 1.8, '#66bb6a'); }
+  b.box(TWR.door.x, 3, TWR.door.z - 1.2, 7, 6, 0.4, '#5d4037'); b.box(TWR.door.x, 3, TWR.door.z - 1, 0.2, 6, 0.3, '#ffe066'); // street door
+  b.mesh();
+  // room number plates (redrawn for each floor) + floor sign
+  for (let n = 1; n <= 20; n++) { const r = roomRect(n); const cv = document.createElement('canvas'); cv.width = 128; cv.height = 64; const m = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.6), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv) })); m.position.set(r.cx, 6.2, Z - r.side * -1 * 0 + r.side * (TCW - 0.35)); m.rotation.y = r.side < 0 ? 0 : Math.PI; scene.add(m); TWR.plates.push({ cv, m }); }
+  for (const [x, rot] of [[X - 145.3, Math.PI / 2], [X - 109.6, -Math.PI / 2]]) { const cv = document.createElement('canvas'); cv.width = 256; cv.height = 96; const m = new THREE.Mesh(new THREE.PlaneGeometry(6, 2.25), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv) })); m.position.set(x, x < X - 120 ? 9 : 5.6, Z + (x < X - 120 ? 0 : 0)); m.rotation.y = rot; if (x > X - 120) m.position.z = Z - 3.6; scene.add(m); TWR.signs.push({ cv, m }); }
+  label(['🏢 PINKY HEIGHTS', '10 floors • 200 rooms • walk in!'], TWR.door.x, 9, TWR.door.z - 0.6, 22, 5, '+z', '#7e57c2', '#fff', { border: '#ffe066' });
+}
+const hashN = (a, b) => { let h = a * 374761393 + b * 668265263; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+function setFloor(f) {
+  TWR.floor = f;
+  TWR.plates.forEach((pl, k) => { const x = pl.cv.getContext('2d'); x.fillStyle = '#7e57c2'; x.fillRect(0, 0, 128, 64); x.fillStyle = '#ffe066'; x.fillRect(4, 4, 120, 56); x.fillStyle = '#4a148c'; x.font = '800 40px Poppins, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(f * 100 + k + 1), 64, 34); pl.m.material.map.needsUpdate = true; });
+  TWR.signs.forEach(sg => { const x = sg.cv.getContext('2d'); x.fillStyle = '#ff4fa3'; x.fillRect(0, 0, 256, 96); x.fillStyle = '#fff'; x.font = '800 44px Poppins, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('FLOOR ' + f, 128, 50); sg.m.material.map.needsUpdate = true; });
+  if (TWR.deco) { scene.remove(TWR.deco); TWR.deco.geometry.dispose(); }
+  const b = new Batch(), pal = ['#ff80ab', '#80deea', '#ffe082', '#c5e1a5', '#b39ddb', '#ffab91', '#90caf9', '#f48fb1'];
+  for (let n = 1; n <= 20; n++) { const r = roomRect(n), s = r.side, h = k => hashN(f * 31 + n, k), col = k => pal[Math.floor(h(k) * pal.length)];
+    b.box(r.cx, 0.1, r.cz, TRW - 1.4, 0.05, TRD - 1.4, h(1) > 0.5 ? '#fff8e1' : '#fce4ec'); // floor tint
+    b.box(r.cx - 6, 1.7, r.cz + s * 5, 7, 0.3, 6, col(2)); b.box(r.cx - 6, 1.9, r.cz + s * 7.2, 5, 0.5, 1.4, '#ffffff'); // blanket + pillow
+    b.box(r.cx + 2 * (h(3) - 0.5) * 6, 0.07, r.cz - s * 1, 8, 0.05, 5, col(4)); // rug
+    const sx = r.cx + 4 + (h(5) - 0.5) * 4; b.box(sx, 0.9, r.cz - s * 5.5, 6, 1.8, 2.2, col(6)); b.box(sx, 2.1, r.cz - s * 6.4, 6, 1.6, 0.6, col(6)); // sofa
+    b.box(r.cx - 1 + (h(7) - 0.5) * 6, 1, r.cz + s * 0.5, 2.4, 0.2, 2.4, '#8d6e63'); b.box(r.cx - 1 + (h(7) - 0.5) * 6, 0.5, r.cz + s * 0.5, 0.3, 1, 0.3, '#6d4c41'); // table
+    b.cyl(r.cx - 9.5, 2.2, r.cz - s * 7, 0.15, 4.4, '#9e9e9e'); b.cone(r.cx - 9.5, 4.6, r.cz - s * 7, 0.9, 1, col(8)); // lamp
+    if (h(9) > 0.4) { b.cyl(r.cx + 9, 0.6, r.cz - s * 2, 0.8, 1.2, '#a1887f'); b.sph(r.cx + 9, 2, r.cz - s * 2, 1.2, '#66bb6a'); } // plant
+    if (h(10) > 0.5) b.box(r.cx - 2, 3.4, r.cz + s * (TRD / 2 - 0.4), 6, 3.4, 0.1, col(11)); // poster / TV on the wall
+  }
+  const g = b.geo(); TWR.deco = new THREE.Mesh(g, LAMBERT); scene.add(TWR.deco);
+  placeRoomBox();
+}
+function enterTower() { fadeTo('🏢 Pinky Heights • Floor 1', () => { TWR.on = true; setFloor(1); teleport(TWR.X - 122, TWR.Z, TWR.X - 90, TWR.Z); cam.dist = 24; cam.pitch = 0.95; }); }
+function leaveTower() { fadeTo('🚪 Going outside…', () => { TWR.on = false; teleport(TWR.door.x, TWR.door.z + 8, TWR.door.x, TWR.door.z + 30); }); }
+function openLift() {
+  let el = $('liftBox'); if (!el) { el = document.createElement('div'); el.id = 'liftBox'; el.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:60;background:#fff;border-radius:24px;padding:14px;box-shadow:0 8px 30px #0004;width:min(92vw,380px);font-family:inherit;text-align:center'; document.body.appendChild(el); }
+  el.innerHTML = '<div style="font-weight:800;font-size:18px;margin-bottom:8px">🛗 Lift • now on Floor ' + TWR.floor + '</div><div id="liftBtns" style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px"></div><div style="display:flex;gap:8px;margin-top:10px"><button id="liftOut" class="btn" style="flex:1">🚪 Exit to street</button><button id="liftX" class="btn" style="flex:1">✕ Close</button></div>';
+  for (let f = 1; f <= 10; f++) { const bt = document.createElement('button'); bt.className = 'btn' + (f === TWR.floor ? ' pink' : ''); bt.textContent = f; bt.onclick = () => { el.remove(); if (f === TWR.floor) return; sfx('coin'); fadeTo('🛗 Floor ' + f + '…', () => { setFloor(f); teleport(TWR.X - 122, TWR.Z, TWR.X - 90, TWR.Z); cam.dist = 24; cam.pitch = 0.95; }); }; $('liftBtns').appendChild(bt); }
+  $('liftOut').onclick = () => { el.remove(); leaveTower(); }; $('liftX').onclick = () => el.remove();
+}
+function towerCtx(P) {
+  if (SBOX.room && SBOX.mesh && SBOX.mesh.visible && Math.hypot(P.x - SBOX.mesh.position.x, P.z - SBOX.mesh.position.z) < 10) return setCtx('🎁 Open the Secret Box!', openSecretBox);
+  if (P.x < TWR.X - 120) return setCtx('🛗 Lift • Floor ' + TWR.floor, openLift);
+  const n = roomAt(P); if (n) return setCtx('🚪 Room ' + (TWR.floor * 100 + n), () => toast('🏢 Room ' + (TWR.floor * 100 + n) + ' • Pinky Heights'));
+  return setCtx(null);
+}
+function placeRoomBox() { // a Secret Box hidden in one of the 200 rooms
+  if (!SBOX.room) return; const { f, n } = SBOX.room;
+  if (!SBOX.mesh) { const b = new Batch(); b.box(0, 0.6, 0, 1.2, 1.2, 1.2, '#ff4fa3'); b.box(0, 0.6, 0, 1.24, 1.24, 0.25, '#ffd54f'); b.box(0, 0.6, 0, 0.25, 1.24, 1.24, '#ffd54f'); b.box(-0.25, 1.35, 0, 0.4, 0.25, 0.25, '#ffd54f'); b.box(0.25, 1.35, 0, 0.4, 0.25, 0.25, '#ffd54f'); SBOX.mesh = new THREE.Mesh(b.geo(), LAMBERT); scene.add(SBOX.mesh); }
+  const r = roomRect(n), spots = [[-1, 2], [9, -2], [-9.5, -5], [5, 1]], sp = spots[Math.floor(hashN(f, n) * spots.length)];
+  SBOX.mesh.position.set(r.cx + sp[0], 0, r.cz + r.side * sp[1]); SBOX.mesh.userData.on = TWR.floor === f;
+}
 /* ---- 🏆 1 LAKH RACE: first to EARN 1,00,000 coins this month wins a real gift (counted on the server, spending never hurts) ---- */
 const RACE = { goal: 100000, d: null };
 const fmtL = n => Number(n || 0).toLocaleString('en-IN');
@@ -2886,13 +2965,15 @@ async function loadSecretBox() {
     const g = $('boxGoal');
     if (!j.on) { if (g) g.style.display = 'none'; return; }
     Object.assign(SBOX, { on: true, id: j.id, store: unscr(j.k), hint0: j.hint0, total: j.hintsTotal });
-    SBOX.s = STORES.find(x => x.u === SBOX.store) || null;
+    SBOX.s = null; SBOX.room = null;
+    const rm = /^room:(\d+)$/.exec(SBOX.store); if (rm) { const v = +rm[1]; SBOX.room = { f: Math.floor(v / 100), n: v % 100 }; placeRoomBox(); setInterval(() => { const m = SBOX.mesh; if (!m) return; const t = Date.now() / 600; m.position.y = 0.15 + Math.sin(t) * 0.12; m.rotation.y = t * 0.4; m.visible = TWR.on && TWR.floor === SBOX.room.f && roomAt(player.pos) === SBOX.room.n; }, 50); }
+    else SBOX.s = STORES.find(x => x.u === SBOX.store) || null;
     if (SBOX.s) {
       const b = new Batch();
       b.box(0, 0.6, 0, 1.2, 1.2, 1.2, '#ff4fa3'); b.box(0, 0.6, 0, 1.24, 1.24, 0.25, '#ffd54f'); b.box(0, 0.6, 0, 0.25, 1.24, 1.24, '#ffd54f');
       b.box(-0.25, 1.35, 0, 0.4, 0.25, 0.25, '#ffd54f'); b.box(0.25, 1.35, 0, 0.4, 0.25, 0.25, '#ffd54f');
       SBOX.mesh = new THREE.Mesh(b.geo(), LAMBERT); SBOX.mesh.position.set(SBOX.s.cx + 2.2, 0, SBOX.s.cz - SBOX.s.f * 2); scene.add(SBOX.mesh);
-      setInterval(() => { const m = SBOX.mesh; if (!m) return; const t = Date.now() / 600; m.position.y = 0.15 + Math.sin(t) * 0.12; m.rotation.y = t * 0.4; const S = SBOX.s; m.visible = !TOUR.on && !player.drive && Math.abs(player.pos.x - S.cx) < 3.8 && Math.abs(player.pos.z - S.cz) < 10; }, 50); // only seen when you walk INSIDE that shop — not from the lane, the sky or the drone tour
+      setInterval(() => { const m = SBOX.mesh; if (!m) return; const t = Date.now() / 600; m.position.y = 0.15 + Math.sin(t) * 0.12; m.rotation.y = t * 0.4; const S = SBOX.s; if (!S) return; m.visible = !TOUR.on && !player.drive && Math.abs(player.pos.x - S.cx) < 3.8 && Math.abs(player.pos.z - S.cz) < 10; }, 50); // only seen when you walk INSIDE that shop — not from the lane, the sky or the drone tour
     }
     if (g) { g.innerHTML = '🎁 <b>SECRET BOX HUNT LIVE!</b><br><span style="font-weight:600">' + T('Find the box • DM us its code • win a FREE gift • tap for 💡 hints', 'बॉक्स ढूंढो • कोड DM करो • FREE गिफ्ट जीतो • 💡 hints के लिए टैप करो') + '</span>'; g.style.cursor = 'pointer'; g.onclick = showHuntInfo; }
   } catch (e) { }
@@ -2932,7 +3013,9 @@ async function unlockHint(i) {
   } catch (e) { toast('📶 No internet — try again'); }
 }
 function showBeam() {
-  if (!SBOX.s || !beam) return; closeSheets(); beam.position.set(SBOX.s.cx, 35, SBOX.s.cz); beam.visible = true; toast('✨ Follow the yellow light — 30 seconds!');
+  if (!beam || !(SBOX.s || SBOX.room)) return; closeSheets();
+  if (SBOX.room) { if (!TWR.on || TWR.floor !== SBOX.room.f) { toast('🛗 The light is on Floor ' + SBOX.room.f + ' of Pinky Heights 🏢'); return; } const r = roomRect(SBOX.room.n); beam.position.set(r.cx, 35, r.cz); beam.visible = true; toast('✨ Follow the yellow light — 30 seconds!'); setTimeout(() => { if (!(JOB && JOB.type === 'hunt')) beam.visible = false; }, 30000); return; }
+  beam.position.set(SBOX.s.cx, 35, SBOX.s.cz); beam.visible = true; toast('✨ Follow the yellow light — 30 seconds!');
   setTimeout(() => { if (!(JOB && JOB.type === 'hunt')) beam.visible = false; }, 30000);
 }
 async function openSecretBox() {
@@ -3017,6 +3100,7 @@ function storeAt(x, z) {
   return null;
 }
 function whereAmI(p) {
+  if (TWR.on) { const n = roomAt(p); return '📍 🏢 Pinky Heights • Floor ' + TWR.floor + (n ? ' • Room ' + (TWR.floor * 100 + n) : ''); }
   if (player.home === 'estate') return '📍 🏡 Kawaii Villas';
   if (player.home) return player.home === 'villa' ? '📍 🏡 My villa' : '📍 🏠 My home';
   if (ROOF.on) return '📍 🌇 Rooftop Garden';
@@ -3064,7 +3148,7 @@ function loop(now) {
     else player.walkT *= 0.9;
     const fy = ROOF.on ? ROOF.y : 0; player.vy -= 30 * dt; player.pos.y = Math.max(fy, player.pos.y + player.vy * dt); if (player.pos.y === fy) { player.vy = 0; if (!ROOF.on && inTramp(player.pos)) { player.vy = 16; if (SND.ctx && SND.on && SND.ctx.state === 'running') tone(300, SND.ctx.currentTime, 0.2, 'sine', 0.08, SND.master, 600); } }
     if (ROOF.on) { player.pos.x = Math.max(ROOF.x0 + 3, Math.min(ROOF.x1 - 3, player.pos.x)); player.pos.z = Math.max(ROOF.z0 + 3, Math.min(ROOF.z1 - 3, player.pos.z)); } else resolve(player.pos, 0.8);
-    if (!player.home && !player.floor2) { player.pos.x = Math.max(-780, Math.min(780, player.pos.x)); player.pos.z = Math.max(-780, Math.min(780, player.pos.z)); }
+    if (!player.home && !player.floor2 && !TWR.on) { player.pos.x = Math.max(-780, Math.min(780, player.pos.x)); player.pos.z = Math.max(-780, Math.min(780, player.pos.z)); }
     if (player.home === 'estate') { const ex = player.pos.x - EST.x, ez = player.pos.z - EST.z, ed = Math.hypot(ex, ez), em = EST.R - 4; if (ed > em) { player.pos.x = EST.x + ex / ed * em; player.pos.z = EST.z + ez / ed * em; } }
     const sw = Math.sin(player.walkT) * 0.7; player.legs[0].rotation.x = sw; player.legs[1].rotation.x = -sw; player.arms[0].rotation.x = -sw; player.arms[1].rotation.x = sw;
     player.mesh.position.copy(player.pos); player.mesh.position.y += Math.abs(Math.sin(player.walkT)) * 0.12;
@@ -3141,6 +3225,7 @@ async function boot() {
   $('loading').style.display = 'none';
   { const BD = activeBdays().filter(b => b.off === 0); if (BD.length) setTimeout(() => toast('🎂 Happy Birthday ' + BD.map(b => b.name || '@' + b.u).join(', ') + '! 🎉 See the ⭐ Lucky Wall'), 4500); }
   requestAnimationFrame(loop);
+  buildTower(); setFloor(1);
   loadSecretBox();
   loadRace(); setInterval(loadRace, 60000);
   toast('👋 ' + CONFIG.mallName + ' — welcome! Tap 🔍 to find your store');
@@ -3216,6 +3301,7 @@ $('bUnstuck').onclick = () => rescuePlayer('✨ Back at the mall entrance — ha
 function playerLost() {
   const p = player.pos; if (!isFinite(p.x) || !isFinite(p.z) || !isFinite(p.y)) return true;
   if (player.home || player.boat || player.bus || SLIDE.on || ROOF.on) return false;
+  if (TWR.on) return !(Math.abs(p.x - TWR.X) < 160 && Math.abs(p.z - TWR.Z) < 40);
   if (player.floor2) return ![2000, 4000, 6000].some(F => Math.abs(p.x - F) <= 214 && p.z >= -214 && p.z <= 222);
   return Math.abs(p.x) > 790 || Math.abs(p.z) > 790;
 }
