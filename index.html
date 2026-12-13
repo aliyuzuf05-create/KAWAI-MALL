@@ -248,7 +248,7 @@ input.search:focus{border-color:var(--pink)}
 <div class="sheet" id="lucky">
   <button class="x" data-close>✕</button>
   <h2 id="hLucky">⭐ Lucky Wall</h2>
-  <div class="muted">🎂 Birthday wishes for our followers + the people with the most coins appear on the big wall in the mall! 🏆 To join, go into your store and tap “🏪 This is my store”. Tap a name to visit that store.</div>
+  <div class="muted">🏆 The big wall now shows the <b>1 LAKH RACE</b>! The FIRST player to reach 🪙 1,00,000 coins this month wins a REAL gift 🎁 Your old Lucky Wall coins are already added to the race. 🎂 Birthday wishes for our followers show here too. To join, go into your store and tap “🏪 This is my store”. Tap a name to visit that store.</div>
   <div class="names" id="luckyNames"></div>
   <div class="row">
     <button class="btn pink" id="lPick" style="display:none">🎲 Pick random</button>
@@ -736,8 +736,10 @@ function comingSoon() {
   mallB.box(0, 7, z - 0.3, 71, 13, 0.4, '#ffffff'); for (const x of [-30, 30]) mallB.box(x, 0.6, z - 0.3, 0.8, 1.2, 0.8, '#ffffff');
 }
 /* ---------- Lucky wall ---------- */
+const RACE = { goal: 100000, d: null }; // 🏆 1 LAKH RACE data (the Lucky Wall shows this board)
+const fmtL = n => Number(n || 0).toLocaleString('en-IN');
 const LW = { x: 110, z: 165.2, w: 78, h: 19.5, y: 10.2, cols: 4, rows: 3 };
-let lucky = [], LBC = {}, LB_ONLINE = false, LB_PLAYERS = 0; 
+let lucky = [], LBC = {}, LBD = {}, LB_ONLINE = false, LB_PLAYERS = 0; // the wall shows the 1 Lakh Race board
 /* ---------- Birthday wishes (birthdays.json: [{u, name, date:'YYYY-MM-DD'}]) — shown from 1 day before to 1 day after ---------- */
 let BDAYS = [];
 function bdLocal(d) { const t = new Date(); t.setHours(0, 0, 0, 0); const [y, m, dd] = d.split('-').map(Number); return Math.round((new Date(y, m - 1, dd) - t) / 86400000); }
@@ -751,14 +753,14 @@ const lwCanvas = document.createElement('canvas'); lwCanvas.width = 1024; lwCanv
 function drawLucky() {
   const c = lwCanvas.getContext('2d'), W = 1024, H = 256;
   const g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#ff4fa3'); g.addColorStop(1, '#a259ff'); c.fillStyle = g; c.fillRect(0, 0, W, H);
-  c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `800 38px ${FONT}`; c.fillText('🏆 COIN KINGS 🏆', W / 2, 28);
+  c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `800 38px ${FONT}`; c.fillText('🏆 1 LAKH RACE • first to 1,00,000 wins a REAL gift 🎁', W / 2, 28);
   const BD = [], RW = lwRows(), bot = H;
   const cw = W / LW.cols, ch = (bot - 56) / RW;
   for (let i = 0; i < LW.cols * RW; i++) {
     const col = i % LW.cols, row = Math.floor(i / LW.cols), x = col * cw, y = 56 + row * ch;
     c.fillStyle = 'rgba(255,255,255,.9)'; rr(c, x + 8, y + 6, cw - 16, ch - 12, 16); c.fill();
     const id = lucky[i]; c.fillStyle = id ? '#3a1030' : '#d9a3c4';
-    const t = fit(c, id ? (i + 1) + '. @' + id + '  🪙' + (LBC[id] || 0) : 'your name here?', cw - 28, 24, 800, 11); c.fillText(t, x + cw / 2, y + ch / 2 + 1);
+    const t = fit(c, id ? (i + 1) + '. @' + id + '  🪙' + fmtL(LBC[id] || 0) : 'your name here?', cw - 28, 24, 800, 11); c.fillText(t, x + cw / 2, y + ch / 2 + 1);
   }
   if (BD.length) {
     const bg = c.createLinearGradient(0, LW_BAND, W, H); bg.addColorStop(0, '#ffd54f'); bg.addColorStop(1, '#ff9a3c'); c.fillStyle = bg; rr(c, 8, LW_BAND + 2, W - 16, H - LW_BAND - 8, 16); c.fill();
@@ -1327,26 +1329,26 @@ function openCard(s) {
   if (SBOX.s === s) { const d = document.createElement('div'); d.className = 'prod'; d.style.gridColumn = 'span 3'; d.innerHTML = '<span class="pe">🎁</span>Secret Box!<br><button>🎁 Open</button>'; d.querySelector('button').onclick = () => { closeSheets(); openSecretBox(); }; $('cShop').style.display = ''; $('cShop').prepend(d); }
   openSheet('card');
 }
-$('cLuckyBtn').onclick = () => { if (!cardStore) return; if (ECON.me && ECON.me !== cardStore.u) toast('🏪 Your store changed from @' + ECON.me + ' to @' + cardStore.u + ''); ECON.me = cardStore.u; saveEcon(true); $('cLuckyBtn').textContent = '✅ This is my store'; toast('🏪 Welcome, shop owner! Your store earns 🪙 every minute • get the most coins to be on the Coin Kings wall 🏆'); syncBoard(true); };
+$('cLuckyBtn').onclick = () => { if (!cardStore) return; if (ECON.me && ECON.me !== cardStore.u) toast('🏪 Your store changed from @' + ECON.me + ' to @' + cardStore.u + ''); ECON.me = cardStore.u; saveEcon(true); $('cLuckyBtn').textContent = '✅ This is my store'; toast('🏪 Welcome, shop owner! Your store earns 🪙 every minute • first to 🪙 1,00,000 in the 1 Lakh Race wins a REAL gift 🏆'); syncBoard(true); };
 function addLucky(u) { lucky = lucky.filter(x => x !== u); lucky.unshift(u); lucky = lucky.slice(0, LW.cols * LW.rows); drawLucky(); renderLucky(); toast('⭐ @' + u + ' is on the Lucky Wall!'); }
 function renderLucky() {
   const box = $('luckyNames'); box.innerHTML = '';
-  box.innerHTML = '<div class="muted" style="width:100%">' + (ECON.me ? '🏪 You: @' + ECON.me + ' • 🪙 ' + ECON.coins : '⚠️ To join the list, go into your store and tap “🏪 This is my store”') + (LB_ONLINE ? ' • ' + LB_PLAYERS + ' players' : ' • (offline)') + '</div>';
+  box.innerHTML = '<div class="muted" style="width:100%">' + (ECON.me ? '🏪 You: @' + ECON.me + ' • 🏆 Race: 🪙 ' + fmtL(RACE.d && RACE.d.me ? RACE.d.me.e : 0) + ' / 1,00,000' + (RACE.d && RACE.d.me ? ' • #' + RACE.d.me.rank : '') : '⚠️ To join the list, go into your store and tap “🏪 This is my store”') + (LB_ONLINE ? ' • ' + LB_PLAYERS + ' players' : ' • (offline)') + '</div>';
   const BD = activeBdays();
   if (BD.length) { const h = document.createElement('div'); h.style.cssText = 'width:100%;font-weight:800;font-size:16px;margin-top:4px'; h.textContent = '🎂 Happy Birthday!'; box.appendChild(h);
     BD.forEach(b => { const d = document.createElement('div'); d.className = 'lb'; d.style.cssText = 'width:100%;cursor:pointer;background:#fff3c4'; d.textContent = '🎂 Happy Birthday ' + bdName(b) + ' — ' + bdWhen(b.off) + ' 🎈'; d.onclick = () => { const s = STORES.find(s => s.u === b.u); if (s) goToStore(s); }; box.appendChild(d); });
-    const h2 = document.createElement('div'); h2.style.cssText = 'width:100%;font-weight:800;font-size:16px;margin-top:6px'; h2.textContent = '🏆 Coin Kings'; box.appendChild(h2); }
+    const h2 = document.createElement('div'); h2.style.cssText = 'width:100%;font-weight:800;font-size:16px;margin-top:6px'; h2.textContent = '🏆 1 Lakh Race'; box.appendChild(h2); }
   if (!lucky.length) box.innerHTML += '<div class="muted">Nobody yet — be the first!</div>';
-  lucky.forEach((u, i) => { const b = document.createElement('div'); b.className = 'lb' + (u === ECON.me ? ' me' : ''); b.style.width = '100%'; b.textContent = (i + 1) + '. @' + u + '   🪙 ' + (LBC[u] || 0); b.style.cursor = 'pointer'; b.onclick = () => { const s = STORES.find(s => s.u === u); if (s) goToStore(s); }; box.appendChild(b); });
+  lucky.forEach((u, i) => { const b = document.createElement('div'); b.className = 'lb' + (u === ECON.me ? ' me' : ''); b.style.width = '100%'; b.textContent = (i + 1) + '. @' + u + '   🪙 ' + fmtL(LBC[u] || 0) + (LBD[u] ? ' 🎉 1 LAKH!' : ''); b.style.cursor = 'pointer'; b.onclick = () => { const s = STORES.find(s => s.u === u); if (s) goToStore(s); }; box.appendChild(b); });
 }
-function openLucky() { renderLucky(); openSheet('lucky'); statsCall().then(() => { const el = $('luckyNames'); if (STATS.online && el) { const d = document.createElement('div'); d.className = 'muted'; d.style.width = '100%'; d.textContent = '🙋 ' + STATS.today + ' players today • ' + STATS.total + ' total'; el.prepend(d); } }); syncBoard(true).then(renderLucky); }
+function openLucky() { renderLucky(); openSheet('lucky'); statsCall().then(() => { const el = $('luckyNames'); if (STATS.online && el) { const d = document.createElement('div'); d.className = 'muted'; d.style.width = '100%'; d.textContent = '🙋 ' + STATS.today + ' players today • ' + STATS.total + ' total'; el.prepend(d); } }); syncBoard(true).then(() => loadRace()).then(renderLucky); }
 async function syncBoard(post) {
   try {
     const opt = (post && ECON.me) ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: ECON.me, coins: ECON.coins }), keepalive: true } : {};
     const res = await fetch('/api/leaderboard', opt); if (!res.ok && res.status !== 403) throw 0; const j = await res.json(); if (!j.top) throw 0;
-    lucky = j.top.map(t => t.id); LBC = {}; j.top.forEach(t => LBC[t.id] = t.c); LB_ONLINE = true; LB_PLAYERS = j.players || 0; SYNC.last = ECON.coins;
-  } catch (e) { LB_ONLINE = false; if (ECON.me) { lucky = [ECON.me]; LBC = { [ECON.me]: ECON.coins }; } }
-  drawLucky();
+    lucky = j.top.map(t => t.id); LBC = {}; LBD = {}; j.top.forEach(t => { LBC[t.id] = t.c; LBD[t.id] = !!t.done; }); LB_ONLINE = true; LB_PLAYERS = j.players || 0; SYNC.last = ECON.coins;
+  } catch (e) { LB_ONLINE = false; if (ECON.me) { lucky = [ECON.me]; LBC = { [ECON.me]: RACE.d && RACE.d.me ? RACE.d.me.e : 0 }; } }
+  drawLucky(); if (post && typeof loadRace === 'function') loadRace();
 }
 const SYNC = { last: -1, t: 0, income: 0 };
 $('lPick').onclick = () => { const pool = STORES.filter(s => !s.vacant && !lucky.includes(s.u)); if (!pool.length) return; const s = pool[Math.floor(Math.random() * pool.length)]; addLucky(s.u); };
@@ -2627,7 +2629,7 @@ if (!SETTINGS.gfxUser) { const ua = navigator.userAgent || ''; if (/Instagram|FB
 const saveSet = () => { try { localStorage.setItem('city_settings', JSON.stringify(SETTINGS)); } catch (e) { } };
 const UI_TXT = {
   bSearch: ['🔍 My store', '🔍 मेरी दुकान'], bPlaces: ['🗺️ Places', '🗺️ जगहें'], bJobs: ['💼 Jobs', '💼 काम'], bLucky: ['⭐ Lucky Wall', '⭐ लकी वॉल'],
-  hSearch: ['🔍 Find a store', '🔍 दुकान ढूंढो'], hPlaces: ['🚕 Take a taxi', '🚕 टैक्सी से चलो'], hLucky: ['⭐ Lucky Wall', '⭐ लकी वॉल — सबसे ज़्यादा कॉइन'], hBag: ['🎒 My bag', '🎒 मेरा बैग'], hJobs: ['💼 Jobs — earn coins', '💼 काम करो, कॉइन कमाओ'], hLook: ['👤 My look', '👤 मेरा लुक'], setTitle: ['⚙️ Settings', '⚙️ सेटिंग्स'],
+  hSearch: ['🔍 Find a store', '🔍 दुकान ढूंढो'], hPlaces: ['🚕 Take a taxi', '🚕 टैक्सी से चलो'], hLucky: ['⭐ Lucky Wall • 1 Lakh Race', '⭐ लकी वॉल — 1 लाख रेस'], hBag: ['🎒 My bag', '🎒 मेरा बैग'], hJobs: ['💼 Jobs — earn coins', '💼 काम करो, कॉइन कमाओ'], hLook: ['👤 My look', '👤 मेरा लुक'], setTitle: ['⚙️ Settings', '⚙️ सेटिंग्स'],
   cInsta: ['📸 Open Instagram', '📸 Instagram खोलो'],
 };
 function applyLang() { const i = SETTINGS.lang === 'en' ? 1 : 0; for (const id in UI_TXT) { const el = $(id); if (el) el.textContent = UI_TXT[id][i]; } $('q').placeholder = i ? 'Instagram ID या दुकान का नाम लिखो…' : 'Type Instagram ID or shop name…'; }
@@ -2933,8 +2935,6 @@ function placeRoomBox() { // a Secret Box hidden in one of the 200 rooms
   SBOX.mesh.position.set(r.cx + sp[0], 0, r.cz + r.side * sp[1]); SBOX.mesh.userData.on = TWR.floor === f;
 }
 /* ---- 🏆 1 LAKH RACE: first to EARN 1,00,000 coins this month wins a real gift (counted on the server, spending never hurts) ---- */
-const RACE = { goal: 100000, d: null };
-const fmtL = n => Number(n || 0).toLocaleString('en-IN');
 async function loadRace() {
   try {
     const j = await (await fetch('/api/race' + (ECON.me ? '?id=' + encodeURIComponent(ECON.me) : ''), { cache: 'no-store' })).json(); RACE.d = j; RACE.goal = j.goal || RACE.goal;
@@ -2946,7 +2946,7 @@ async function loadRace() {
 }
 function openRace() {
   const j = RACE.d || { top: [], winners: [] }, me = j.me;
-  huntCard('🏆 1 Lakh Race', T('Earn 🪙 1,00,000 coins this month — the FIRST player to reach it wins a REAL kawaii gift! 🎁\n\n✅ Only coins you EARN count: taxi rides, deliveries, missions, gold coins, daily reward. Buying hints, stores or villas never lowers your score.\n🏪 You must set “This is my store” (your Instagram ID) to join.\n📩 Winner: DM @kawaaii_mall to claim the gift.\n🔄 Every month everyone starts again from zero.\n🆓 Free — coins can’t be bought.', 'इस महीने 🪙 1,00,000 coins कमाओ — जो सबसे पहले पहुंचेगा उसे असली kawaii गिफ्ट! 🎁\n\n✅ सिर्फ़ कमाए हुए coins गिने जाते हैं: टैक्सी, डिलीवरी, मिशन, सोने के सिक्के, daily reward। Hint, store या villa खरीदने से score कम नहीं होता।\n🏪 जुड़ने के लिए “This is my store” (अपनी Instagram ID) सेट करो।\n📩 विजेता: गिफ्ट के लिए @kawaaii_mall को DM करो।\n🔄 हर महीने सब फिर से ज़ीरो से शुरू।\n🆓 फ्री — coins खरीदे नहीं जा सकते।'));
+  huntCard('🏆 1 Lakh Race', T('Earn 🪙 1,00,000 coins this month — the FIRST player to reach it wins a REAL kawaii gift! 🎁\n\n✅ Only coins you EARN count: taxi rides, deliveries, missions, gold coins, daily reward. Buying hints, stores or villas never lowers your score.\n🏪 You must set “This is my store” (your Instagram ID) to join.\n📩 Winner: DM @kawaaii_mall to claim the gift.\n⭐ December: your old Lucky Wall coins were added to your race score — one board now!\n🔄 Every month everyone starts again from zero.\n🆓 Free — coins can’t be bought.', 'इस महीने 🪙 1,00,000 coins कमाओ — जो सबसे पहले पहुंचेगा उसे असली kawaii गिफ्ट! 🎁\n\n✅ सिर्फ़ कमाए हुए coins गिने जाते हैं: टैक्सी, डिलीवरी, मिशन, सोने के सिक्के, daily reward। Hint, store या villa खरीदने से score कम नहीं होता।\n🏪 जुड़ने के लिए “This is my store” (अपनी Instagram ID) सेट करो।\n📩 विजेता: गिफ्ट के लिए @kawaaii_mall को DM करो।\n⭐ दिसंबर: आपके पुराने Lucky Wall coins race में जोड़ दिए गए — अब एक ही board!\n🔄 हर महीने सब फिर से ज़ीरो से शुरू।\n🆓 फ्री — coins खरीदे नहीं जा सकते।'));
   $('cCat').textContent = '🏆 1 Lakh Race'; $('cLikes').textContent = '🪙';
   const box = $('cShop'); $('cShopTitle').style.display = ''; $('cShopTitle').textContent = '🏁 ' + T('This month', 'इस महीने'); box.style.display = ''; box.innerHTML = '';
   const row = (txt, hl) => { const d = document.createElement('div'); d.className = 'prod'; d.style.gridColumn = 'span 3'; d.style.textAlign = 'left'; if (hl) d.style.background = '#fff3c4'; d.textContent = txt; box.appendChild(d); };

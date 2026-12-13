@@ -1,10 +1,11 @@
 import { json, okId } from './_util.js';
-import { addRace } from './race.js';
+import { addRace, raceTop } from './race.js';
 const TOP = 20;
+// The Lucky Wall shows the 1 Lakh Race board (this month's race coins), not saved wallet coins
 async function board(db) {
-  const top = await db.prepare('SELECT id, coins AS c FROM players ORDER BY coins DESC LIMIT ?').bind(TOP).all();
+  const top = await raceTop(db, TOP);
   const p = await db.prepare("SELECT n FROM totals WHERE k = 'players'").first();
-  return { top: top.results, players: p ? p.n : 0 };
+  return { top: top.map(t => ({ id: t.id, c: t.e, done: !!t.at })), players: p ? p.n : 0, race: true };
 }
 export async function onRequestGet({ env }) { return json(await board(env.DB)); }
 export async function onRequestPost({ request, env }) {

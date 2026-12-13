@@ -1,11 +1,19 @@
 // 🏆 1 LAKH RACE — first players to EARN 1,00,000 coins in a month win a real gift.
 // Counts only coins EARNED this month (spending never hurts), fed by /api/leaderboard syncs.
+// Dec 2026: the old Lucky Wall coins were merged into this race (column "carry" = coins brought in from the wall),
+// and the Lucky Wall now shows this race board, so there is one board only.
 // GET ?id=me -> { month, goal, top: [{id, e}], winners: [{id, at}], me: {e, rank} }
 import { json, okId, dayIST } from './_util.js';
 export const GOAL = 100000;
 export const monthIST = (t = Date.now()) => dayIST(t).slice(0, 7);
 export async function ensureRace(db) {
-  await db.prepare('CREATE TABLE IF NOT EXISTS race (month TEXT, id TEXT, earned INTEGER DEFAULT 0, active REAL DEFAULT 0, days INTEGER DEFAULT 0, lastday TEXT, updated INTEGER, finished INTEGER, PRIMARY KEY (month, id))').run();
+  await db.prepare('CREATE TABLE IF NOT EXISTS race (month TEXT, id TEXT, earned INTEGER DEFAULT 0, active REAL DEFAULT 0, days INTEGER DEFAULT 0, lastday TEXT, updated INTEGER, finished INTEGER, carry INTEGER DEFAULT 0, PRIMARY KEY (month, id))').run();
+}
+// the board shown on the Lucky Wall and in the race card: winners first, then the most coins
+export async function raceTop(db, n = 10) {
+  await ensureRace(db);
+  const r = await db.prepare('SELECT id, earned AS e, finished AS at FROM race WHERE month = ? AND earned > 0 ORDER BY (finished IS NULL), finished, earned DESC LIMIT ?').bind(monthIST(), n).all();
+  return r.results;
 }
 // called from the leaderboard sync with the coins the player gained since their last sync
 export async function addRace(db, id, delta) {
@@ -17,7 +25,7 @@ export async function addRace(db, id, delta) {
   const gap = Math.max(0, (now - (r.updated || now)) / 60000);
   const active = (r.active || 0) + (gap <= 2 ? gap : 0.5); // only time spent playing counts
   const days = (r.days || 0) + (r.lastday !== today ? 1 : 0);
-  const cap = Math.round(250 * active + 1200 * days + 1000); // anti-cheat: nobody can earn faster than real play allows
+  const cap = Math.round(250 * active + 1200 * days + 1000) + (r.carry || 0); // anti-cheat: nobody can earn faster than real play allows (coins merged from the Lucky Wall sit on top)
   const earned = Math.min((r.earned || 0) + Math.max(0, Math.floor(delta)), cap);
   const finished = earned >= GOAL ? now : null;
   await db.prepare('UPDATE race SET earned = ?, active = ?, days = ?, lastday = ?, updated = ?, finished = ? WHERE month = ? AND id = ?').bind(earned, active, days, today, now, finished, m, id).run();
