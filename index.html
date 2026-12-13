@@ -3570,7 +3570,7 @@ const STORES_JSON = fetch('stores.json').then(r => r.json());
   }
   function finish() {
     R.phase = 'end'; window.__rushBusy = false; const final = Math.round(score), newBest = final > R.best; if (newBest) { R.best = final; ECON.rushBest = final; } ECON.rushPlays = (ECON.rushPlays || 0) + 1;
-    earned = Math.max(20, Math.round(final / 40)); earn(earned); try { missionTick('rush'); } catch (e) { }
+    earned = Math.min(300, Math.max(20, Math.round(final / 60))); earn(earned); try { missionTick('rush'); } catch (e) { }
     show('end'); el('rLines').style.opacity = 0; const stars = final >= R.s3 ? 3 : final >= R.s2 ? 2 : final > 0 ? 1 : 0;
     [...el('rStars').children].forEach((s, i) => { s.classList.remove('on'); if (i < stars) setTimeout(() => { s.classList.add('on'); if (audio()) tone(660 * Math.pow(2, i * 4 / 12), SND.ctx.currentTime, 0.2, 'triangle', 0.14); }, 350 + i * 260); });
     const t0 = performance.now(), n = el('rNum'); (function up() { const k = Math.min(1, (performance.now() - t0) / 900); n.textContent = fmt(final * (1 - Math.pow(1 - k, 3))); if (k < 1 && R.phase === 'end') requestAnimationFrame(up); })();
@@ -3644,7 +3644,7 @@ const STORES_JSON = fetch('stores.json').then(r => r.json());
   }, 700); }
 
   /* ---------- start-up: Rush is the front door; the city builds behind it ---------- */
-  R.s2 = 5000; R.s3 = 9000; R.best = ECON.rushBest || 0;
+  R.s2 = 10000; R.s3 = 18000; R.best = ECON.rushBest || 0;
   R.init = startBoot => {
     let started = false; bootFn = () => { if (started) return; started = true; startBoot(); };
     const q = new URLSearchParams(location.search), cs = parseInt(q.get('rush'), 10);
