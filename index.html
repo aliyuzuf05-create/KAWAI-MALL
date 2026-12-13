@@ -3514,6 +3514,7 @@ const STORES_JSON = fetch('stores.json').then(r => r.json());
 #rEnd .rbtn{font-size:24px;padding:11px 34px;margin-top:14px}
 #rEnd .rbtn.alt,#rEnd .rbtn.gold{font-size:16px;padding:9px 16px;margin-top:12px}
 #rEnd .rlink{background:none;border:0;color:#fff;text-shadow:0 2px 0 #e0328a;margin-top:16px;font-size:18px;text-decoration:underline}
+#pgRush{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(8px + env(safe-area-inset-bottom));width:320px;max-width:96vw;min-height:50px;display:none;justify-content:center;z-index:2}
 #rX{position:absolute;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.7);font-size:16px;display:none}
 `; document.head.appendChild(css);
   const ui = document.createElement('div'); ui.id = 'rush'; ui.innerHTML = `
@@ -3522,7 +3523,7 @@ const STORES_JSON = fetch('stores.json').then(r => r.json());
 <div id="rBig"></div><div id="rHand"><span>👆</span><em style="font-style:normal" id="rHandT"></em></div>
 <div id="rTitle"><div class="logo">KAWAII<small>SALE RUSH</small></div><div class="tag" id="rTag"></div><div class="ch" id="rCh"></div><button class="rbtn" id="rPlay">▶ PLAY</button><div class="best" id="rBest"></div><button class="rlink" id="rCity"></button></div>
 <div id="rEnd"><div class="card"><div class="stars" id="rStars"><span>⭐</span><span>⭐</span><span>⭐</span></div><h3>SCORE</h3><div class="num" id="rNum">0</div><div class="nb" id="rNb"></div><div class="bs" id="rBs"></div><div class="co" id="rCo"></div><button class="rbtn" id="rAgain"></button><div class="row2"><button class="rbtn gold" id="rDbl"></button><button class="rbtn alt" id="rShare"></button></div></div><button class="rlink" id="rCity2"></button></div>
-<button id="rX">✕</button>`; document.body.appendChild(ui);
+<div id="pgRush"></div><button id="rX">✕</button>`; document.body.appendChild(ui);
   const el = id => document.getElementById(id), pops = []; for (let i = 0; i < 10; i++) { const p = document.createElement('div'); p.className = 'rpop'; ui.appendChild(p); pops.push(p); } let popI = 0;
   function pop(x, y, z, txt, cls = '') { V.set(x, y, z).project(rcam); if (V.z > 1) return; const p = pops[popI = (popI + 1) % 10]; p.className = 'rpop ' + cls; p.textContent = txt; p.style.transform = `translate(${((V.x + 1) / 2 * innerWidth).toFixed(0)}px,${((1 - V.y) / 2 * innerHeight).toFixed(0)}px) translate(-50%,-50%)`; void p.offsetWidth; p.classList.add('go'); }
   function big(txt) { const b = el('rBig'); b.textContent = txt; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
@@ -3634,6 +3635,13 @@ const STORES_JSON = fetch('stores.json').then(r => r.json());
     try { await navigator.clipboard.writeText(text + ' ' + url); el('rShare').textContent = T('✅ Link copied — paste it to a friend', '✅ लिंक कॉपी हो गया — दोस्त को भेजो'); } catch (e) { prompt(T('Copy this link:', 'यह लिंक कॉपी करो:'), url); }
   };
   addEventListener('keydown', e => { if (R.on && (e.code === 'Space' || e.code === 'Enter') && (R.phase === 'title' || R.phase === 'end')) { e.preventDefault(); play(); } });
+
+  // one banner at the bottom of the title screen and the score card — never while the cart is moving
+  { const RB = { asked: false, empty: false }; setInterval(() => {
+    const want = R.on && (R.phase === 'title' || R.phase === 'end'); let A = null; try { A = pga(); } catch (e) { }
+    if (want && A && !RB.asked) { RB.asked = true; try { A.requestPageAd({ el: 'pgRush', type: 'banner_4', sizes: [[320, 50], [300, 50], [320, 100]] }).then(b => { b && b.addEventListener && b.addEventListener('empty', () => { RB.empty = true; }); }).catch(() => { RB.empty = true; }); } catch (e) { RB.empty = true; } }
+    el('pgRush').style.display = want && RB.asked && !RB.empty ? 'flex' : 'none';
+  }, 700); }
 
   /* ---------- start-up: Rush is the front door; the city builds behind it ---------- */
   R.s2 = 5000; R.s3 = 9000; R.best = ECON.rushBest || 0;
