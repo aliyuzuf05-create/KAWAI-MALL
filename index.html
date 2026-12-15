@@ -133,6 +133,7 @@ input.search:focus{border-color:var(--pink)}
   <div class="pill" id="boxGoal" style="font-size:13px">🎁 Secret Box: <span id="boxTxt"></span><span style="display:block;height:7px;border-radius:9px;background:#f3d6e6;margin-top:3px;overflow:hidden"><i id="boxBar" style="display:block;height:100%;width:0;background:linear-gradient(90deg,#ff4fa3,#ff9a3c)"></i></span></div>
   <div class="pill" id="raceGoal" style="font-size:13px;cursor:pointer;display:none">🏆 <b>1 LAKH RACE</b> • <span id="raceTxt">tap</span><span style="display:block;height:7px;border-radius:9px;background:#f3d6e6;margin-top:3px;overflow:hidden"><i id="raceBar" style="display:block;height:100%;width:0;background:linear-gradient(90deg,#7e57c2,#ff4fa3)"></i></span></div>
   <div class="row">
+    <button class="btn pink" id="bCafe">🎮 Café</button>
     <button class="btn pink" id="bRush">🛒 Rush</button>
     <button class="btn pink" id="bSearch">🔍 My store</button>
     <button class="btn" id="bPlaces">🗺️ Places</button>
@@ -3180,7 +3181,7 @@ function updateCamera(dt, snap) {
 let last = performance.now(), frame = 0;
 function loop(now) {
   requestAnimationFrame(loop);
-  if (RUSH.on) { last = now; return; } // the Sale Rush mini-game is on screen: the city sleeps
+  if (RUSH.on || window.__cafeOn) { last = now; return; } // the Sale Rush mini-game or the Game Café is on screen: the city sleeps
   const dt = Math.min(0.05, (now - last) / 1000); last = now; frame++;
   let jx = joy.x, jy = joy.y;
   if (keys.KeyA || keys.ArrowLeft) jx = -1; if (keys.KeyD || keys.ArrowRight) jx = 1; if (keys.KeyW || keys.ArrowUp) jy = 1; if (keys.KeyS || keys.ArrowDown) jy = -1;
@@ -3555,7 +3556,7 @@ const STORES_JSON = fetch('stores.json').then(r => r.json());
 <div class="vig"></div><div class="lines" id="rLines"></div><div class="flash" id="rFlash"></div>
 <div id="rHud"><div class="sc" id="rSc"><small>SCORE</small><span>0</span></div><div class="tm" id="rTm"><svg viewBox="0 0 74 74"><circle cx="37" cy="37" r="31" fill="#fff" stroke="#ffd6ea" stroke-width="8"/><circle id="rRing" cx="37" cy="37" r="31" fill="none" stroke="#ff4fa3" stroke-width="8" stroke-linecap="round" stroke-dasharray="194.8" stroke-dashoffset="0"/></svg><b id="rSec">30</b></div><div class="cb" id="rCb"><span>x2</span><small>COMBO</small><i><u id="rCbar"></u></i></div></div>
 <div id="rBig"></div><div id="rHand"><span>👆</span><em style="font-style:normal" id="rHandT"></em></div>
-<div id="rTitle"><div class="logo">KAWAII<small>SALE RUSH</small></div><div class="tag" id="rTag"></div><div class="ch" id="rCh"></div><button class="rbtn" id="rPlay">▶ PLAY</button><div class="best" id="rBest"></div><button class="rlink" id="rCity"></button></div>
+<div id="rTitle"><div class="logo">KAWAII<small>SALE RUSH</small></div><div class="tag" id="rTag"></div><div class="ch" id="rCh"></div><button class="rbtn" id="rPlay">▶ PLAY</button><div class="best" id="rBest"></div><button class="rlink" id="rCafe">🎮 Game Café</button><button class="rlink" id="rCity"></button></div>
 <div id="rEnd"><div class="card"><div class="stars" id="rStars"><span>⭐</span><span>⭐</span><span>⭐</span></div><h3>SCORE</h3><div class="num" id="rNum">0</div><div class="nb" id="rNb"></div><div class="bs" id="rBs"></div><div class="co" id="rCo"></div><button class="rbtn" id="rAgain"></button><div class="row2"><button class="rbtn gold" id="rDbl"></button><button class="rbtn alt" id="rShare"></button></div></div><button class="rlink" id="rCity2"></button></div>
 <div id="pgRush"></div><button id="rX">✕</button>`; document.body.appendChild(ui);
   const el = id => document.getElementById(id), pops = []; for (let i = 0; i < 10; i++) { const p = document.createElement('div'); p.className = 'rpop'; ui.appendChild(p); pops.push(p); } let popI = 0;
@@ -3660,7 +3661,7 @@ const STORES_JSON = fetch('stores.json').then(r => r.json());
   ui.addEventListener('pointerdown', e => { if (R.phase === 'play' || R.phase === 'mega') steer(e); });
   ui.addEventListener('pointermove', e => { if ((R.phase === 'play' || R.phase === 'mega') && (e.pointerType === 'mouse' || e.pressure > 0 || e.buttons)) steer(e); });
   el('rPlay').onclick = play; el('rAgain').onclick = play;
-  el('rCity').onclick = el('rCity2').onclick = leave; el('rX').onclick = () => { attract(); };
+  el('rCity').onclick = el('rCity2').onclick = leave; el('rCafe').onclick = () => { leave(); openCafe(); }; el('rX').onclick = () => { attract(); };
   el('rDbl').onclick = () => { if (doubled) return; showRewarded(() => { if (doubled) return; doubled = true; earn(earned); el('rCo').textContent = '🪙 +' + fmt(earned * 2) + T(' coins', ' कॉइन') + ' ✨'; el('rDbl').style.display = 'none'; }); };
   el('rShare').onclick = async () => {
     const s = Math.round(score), url = 'https://kawaiimallcity.com/?rush=' + s + (ECON.me ? '&by=' + encodeURIComponent(ECON.me) : ''), text = T(`I scored ${fmt(s)} in Kawaii Sale Rush 🛒💥 Can you beat me?`, `मैंने Kawaii Sale Rush में ${fmt(s)} स्कोर किया 🛒💥 क्या तुम मुझे हरा सकते हो?`);
@@ -3685,12 +3686,25 @@ const STORES_JSON = fetch('stores.json').then(r => r.json());
     if (cs > 0 && cs < 1e6) { R.ch = { s: cs, by: (q.get('by') || '').replace(/[^\w.]/g, '').slice(0, 30) }; }
     const b = document.getElementById('bRush'); if (b) b.onclick = open;
     if ((location.hash || '').startsWith('#s-') || q.has('city')) { bootFn(); return; }
+    if (q.has('cafe') || q.get('game') === 'ballsmash') { bootFn(); openCafe(q.get('game')); return; } // a friend's challenge link opens the Game Café straight away
     try { open(); } catch (e) { console.error(e); document.body.classList.remove('rushing'); R.on = false; bootFn(); return; }
     if (R.ch) { const c = el('rCh'); c.style.display = 'block'; c.textContent = T('🏆 Beat ', '🏆 हराओ: ') + (R.ch.by ? '@' + R.ch.by + T('’s ', ' का ') : '') + fmt(R.ch.s) + '!'; }
     if (ECON.rushPlays || ECON.me) setTimeout(bootFn, 600); // people who have played before get the city loading straight away; first-timers get a smooth first round
   };
   window.__rush = R; Object.defineProperty(R, 'score', { get: () => Math.round(score) }); Object.defineProperty(R, 'tLeft', { get: () => tLeft });
 }
+
+/* ================= ☕🎮 KAWAII GAME CAFÉ — mini-games that earn a few coins (code in cafe/cafe.js, loaded on first open) ================= */
+const CAFE = { api: null, loading: null };
+async function openCafe(game) {
+  try {
+    if (RUSH.on) RUSH.leave();
+    if (!CAFE.api) { if (!CAFE.loading) { toast('☕ Opening the Game Café…'); CAFE.loading = import('./cafe/cafe.js?v=1'); } const m = await CAFE.loading;
+      CAFE.api = m.createCafe({ renderer, T, ECON, earn, saveEcon, SND, initSound, showRewarded, pga, afterBreak, closeSheets, missionTick: k => { try { missionTick(k); } catch (e) { } }, openRush: () => RUSH.open(), onClose: () => { try { updateWallet(); } catch (e) { } } }); }
+    CAFE.api.open(game);
+  } catch (e) { console.error(e); CAFE.loading = null; window.__cafeOn = false; document.body.classList.remove('cafeing'); toast('😢 The café could not open — check your internet and try again'); }
+}
+{ const b = document.getElementById('bCafe'); if (b) b.onclick = () => openCafe(); }
 
 /* ================= BOOT ================= */
 async function boot() {
