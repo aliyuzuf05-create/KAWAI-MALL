@@ -268,7 +268,7 @@ const CONFIG = {
   cityName: 'Dream City',
   mallName: 'KAWAII MALL',
   mayor: 'partharora7958',
-  followers: 2127, followerGoal: 10000,
+  followers: 2606, followerGoal: 10000,
   lockOld: false, // old-page stores stay locked until the owner comments CLAIM (set s.ok=1 in stores.json)
   claimBy: '30 November',
   mallNameBy: '',
@@ -830,10 +830,32 @@ const GIFTS = [
   { u: 'shaurya_gautam_vlogs95', t: 'arcade', k: 'gaming zone', e: '🕹️', n: 'Aura Arena Gaming Zone', x: 360, z: -548, said: 'Aura arena gaming zone jisme bohot sare game ho', most: 1 },
   { u: 'pariprajapati825', t: 'candy', k: 'candy world', e: '🍭', n: "Pari's Candy World", x: 246, z: -548, said: '20 days of commenting this please make a candy world of pari 😢😢', most: 1 },
   { u: 'itzz_ur_dishuuu_', t: 'restaurant', k: 'dream restaurant', e: '🍽️', n: "Disha's Dream Restaurant", x: -120, z: 432, px: -120, pz: 464, said: "Didi please Disha's dream restaurant please lekin mall mein nhi", asked: 1 },
+  // 🛍️ Followers' Street (Dec 15): shops OUTSIDE the mall, as they asked, along the road south of Disha's Dream Restaurant
+  { u: "geet92843", t: 'shop', k: "nail art studio", e: '💅', n: "Geet's Nail Art Studio", x: -218, z: 506, px: -218, pz: 492, prop: 'polish', col: '#f8bbd0', acc: '#e91e63', said: "Didi please mera nail art ki shop but not in the mall please", asked: 1, street: 1 },
+  { u: "mahi_chanaliya__", t: 'shop', k: "choco restaurant", e: '🍫', n: "Mahi's Choco Restaurant", x: -195, z: 506, px: -195, pz: 492, prop: 'choco', col: '#d7ccc8', acc: '#6d4c41', said: "Choco restaurant but mall ma nahi", asked: 1, street: 1 },
+  { u: "prajaktushar", t: 'shop', k: "play house", e: '🏠', n: "Prajakta's Play House", x: -172, z: 506, px: -172, pz: 492, prop: 'house', col: '#c8e6c9', acc: '#43a047', said: "please play house please 🙏🏻 mall me nahi chahiye alag se please pls", asked: 1, street: 1 },
+  { u: "itzz_ur_dishuuu_", t: 'shop', k: "cocoa café", e: '☕', n: "Disha's Cocoa Café", x: -149, z: 506, px: -149, pz: 492, prop: 'cup', col: '#ffe0b2', acc: '#8d6e63', said: "Didi please Disha's cocoa café but mall ke bahar please please", asked: 1, street: 1 },
+  { u: "fashionhub_glam", t: 'shop', k: "cosmetics shop", e: '💄', n: "Fashion Hub Cosmetics", x: -126, z: 506, px: -126, pz: 492, prop: 'lipstick', col: '#e1bee7', acc: '#8e24aa', said: "Didi please please please fashion hub cosmetics shop mall me nahi chahiye alag se please 🙏🥺❤️", asked: 1, street: 1 },
+  { u: "bareera9568", t: 'shop', k: "ramen shop", e: '🍜', n: "Bareera's Ramen Shop", x: -103, z: 506, px: -103, pz: 492, prop: 'bowl', col: '#ffcdd2', acc: '#e53935', said: "Didi please didi please didi please Ramen shop par ye bhi mall mein nahi please", asked: 1, street: 1 },
+  { u: "miss_kittu_1163", t: 'shop', k: "dream restaurant", e: '🍽️', n: "Kittu's Dream Restaurant", x: -80, z: 506, px: -80, pz: 492, prop: 'plate', col: '#fff9c4', acc: '#ff4fa3', said: "Dream restaurant didi please • Please didi please mall ke bahar banana Mera", asked: 1, street: 1 },
+  { u: "fishapple987", t: 'shop', k: "mobile shop", e: '📱', n: "Shuja Mobile", x: -57, z: 506, px: -57, pz: 492, prop: 'phone', col: '#bbdefb', acc: '#1e88e5', said: "Shuja mobile not in mall out of mall", asked: 1, street: 1 },
+  { u: "k_h_s_2015", t: 'shop', k: "toys shop", e: '🧸', n: "KHS Toys Shop", x: -34, z: 506, px: -34, pz: 492, prop: 'teddy', col: '#b2ebf2', acc: '#ff7043', said: "Please MERA TOYS SHOP BNA DO PLEASE LEKIN MALL KE BHAR PLEASE", asked: 1, street: 1 },
   { u: 'aliza_ajmal12', t: 'airport', k: 'airport', e: '✈️', n: 'Aliza International Airport', x: 522, z: 0, px: 470, pz: 0, said: 'Plz mera airport plzzzz', built: 1 },
 ];
 GIFTS.forEach(g => { if (g.px === undefined) { g.px = g.x; g.pz = g.z + (g.t === 'pool' ? 32 : g.t === 'hotel' ? 30 : g.t === 'candy' ? 34 : 48); } });
 function giftSign(g, x, y, z, w, h, bg) { label([g.e + ' ' + g.n.toUpperCase(), '@' + g.u + '’s ' + g.k + ' 💖'], x, y, z, w, h, '+z', bg, '#fff', { border: '#ffe066' }); }
+function shopProp(p, x, y, z, acc) { // the big thing on a follower shop's roof
+  if (p === 'cup') { city.cyl(x, y + 3, z, 3, 6, '#ffffff'); city.cyl(x, y + 5.9, z, 2.6, 0.3, '#6d4c41'); city.box(x + 3.6, y + 3, z, 1.2, 3, 0.8, '#ffffff'); city.sph(x - 0.8, y + 8, z, 0.9, '#eeeeee'); city.sph(x + 0.6, y + 9.4, z, 0.7, '#eeeeee'); }
+  else if (p === 'bowl') { city.add(USPH, acc, x, y + 1.8, z, 4.6, 2.8, 4.6); city.cyl(x, y + 3, z, 4.2, 0.4, '#ffe082'); city.sph(x - 1.5, y + 3.4, z, 1, '#ffffff'); city.sph(x + 1.6, y + 3.4, z + 0.8, 0.9, '#ffb74d'); city.box(x + 1, y + 6, z, 0.3, 6, 0.3, '#8d6e63', 0, 0, 0.4); city.box(x + 2, y + 6, z, 0.3, 6, 0.3, '#8d6e63', 0, 0, 0.5); }
+  else if (p === 'choco') { city.box(x, y + 4, z, 9, 7, 1.6, '#5d4037'); for (let i = -1; i <= 1; i++) city.box(x + i * 3, y + 4, z - 0.85, 0.3, 7, 0.1, '#3e2723'); city.box(x, y + 4, z - 0.85, 9, 0.3, 0.1, '#3e2723'); city.box(x, y + 1.8, z, 9.4, 3.6, 2, acc === '#6d4c41' ? '#ff4fa3' : acc); }
+  else if (p === 'plate') { city.cyl(x, y + 5, z, 4.5, 0.5, '#ffffff', false, Math.PI / 2, 0); city.cyl(x, y + 5, z - 0.4, 3, 0.5, '#ffe3f1', false, Math.PI / 2, 0); city.box(x - 6, y + 5, z, 0.7, 8, 0.4, '#bdbdbd'); city.box(x + 6, y + 5, z, 0.7, 8, 0.4, '#bdbdbd'); city.sph(x + 6, y + 9.2, z, 1, '#bdbdbd'); city.box(x, y + 1.4, z, 0.6, 2.8, 0.6, '#ffffff'); }
+  else if (p === 'phone') { city.box(x, y + 5, z, 5.4, 10, 0.8, '#212121'); city.box(x, y + 5.2, z - 0.45, 4.6, 8.4, 0.1, '#4fc3f7'); city.sph(x, y + 1.6, z - 0.45, 0.4, '#9e9e9e'); }
+  else if (p === 'teddy') { city.sph(x, y + 2.8, z, 2.8, '#a1887f'); city.sph(x, y + 6.4, z, 2.1, '#a1887f'); city.sph(x - 1.7, y + 8.1, z, 0.8, '#8d6e63'); city.sph(x + 1.7, y + 8.1, z, 0.8, '#8d6e63'); city.sph(x, y + 6, z - 1.9, 0.7, '#d7ccc8'); city.sph(x - 2.6, y + 3.4, z - 0.6, 1, '#a1887f'); city.sph(x + 2.6, y + 3.4, z - 0.6, 1, '#a1887f'); city.box(x, y + 4.6, z - 1.6, 2.6, 0.7, 0.4, acc); }
+  else if (p === 'polish') { city.box(x, y + 2.6, z, 4, 5.2, 4, acc); city.box(x, y + 2.6, z - 2.05, 2.6, 2.6, 0.1, '#ffffff'); city.cyl(x, y + 6.6, z, 1.1, 3, '#212121'); city.sph(x - 5, y + 1.2, z, 1.2, '#ff80ab'); city.sph(x + 5, y + 1.2, z, 1.2, '#ba68c8'); }
+  else if (p === 'lipstick') { city.cyl(x, y + 2.4, z, 1.8, 4.8, '#ffd54f'); city.cyl(x, y + 6, z, 1.4, 2.6, acc === '#8e24aa' ? '#e91e63' : acc); city.sph(x, y + 7.3, z, 1.4, '#e91e63'); city.cyl(x + 4.5, y + 1.6, z, 1.6, 3.2, '#ffffff'); city.cyl(x + 4.5, y + 3.4, z, 1.7, 0.5, acc); }
+  else if (p === 'house') { city.box(x, y + 2.5, z, 7, 5, 6, '#fff9c4'); city.cone(x, y + 7, z, 5.4, 4, acc); city.box(x, y + 1.8, z - 3.05, 1.6, 3.6, 0.1, '#e53935'); city.box(x - 2.2, y + 3, z - 3.05, 1.4, 1.4, 0.1, '#4fc3f7'); for (const [dx, c] of [[-6, '#ff4fa3'], [6, '#ffe066']]) city.sph(x + dx, y + 1.2, z, 1.2, c); }
+  else city.sph(x, y + 3, z, 3, acc);
+}
 function buildGifts() {
   for (const g of GIFTS) {
     const { x, z } = g;
@@ -906,6 +928,17 @@ function buildGifts() {
       for (const dx of [-22, -11, 11, 22]) for (const dz of [17, 27]) { city.cyl(x + dx, 1.1, z + dz, 1.6, 0.2, '#ffffff'); solid(x + dx, 0.55, z + dz, 0.3, 1.1, 0.3, '#9e9e9e'); city.box(x + dx - 2.2, 0.6, z + dz, 1, 1.2, 1, '#ff86c2'); city.box(x + dx + 2.2, 0.6, z + dz, 1, 1.2, 1, '#ff86c2'); }
       solid(x - 30, 3, z + 32, 0.5, 6, 0.5, '#8d6e63'); solid(x + 30, 3, z + 32, 0.5, 6, 0.5, '#8d6e63');
       giftSign(g, x, 7.2, z + 32.4, 36, 6, '#e0328a');
+    } else if (g.t === 'shop') {
+      // 🛍️ a small follower shop on Followers' Street (outside the mall, as they asked); the front faces the road (-z)
+      const f = z - 8, acc = g.acc || '#ff4fa3';
+      building(x, z, 20, 16, 11, g.col || '#ffd1e3', { win: false, trim: '#ffffff' });
+      city.box(x, 0.12, f - 3.2, 21, 0.1, 6.4, '#ffe3f1');
+      city.box(x - 5, 3.6, f - 0.12, 7, 4.6, 0.2, '#bfe6ff'); city.box(x + 5.5, 3.6, f - 0.12, 6, 4.6, 0.2, '#bfe6ff');
+      city.box(x, 2.6, f - 0.2, 3.6, 5.2, 0.2, '#7a3b2e'); city.box(x + 1.2, 2.6, f - 0.32, 0.25, 0.25, 0.1, '#ffd54f');
+      for (let i = 0; i < 6; i++) city.box(x - 8.75 + i * 3.5, 6.7, f - 1.5, 3.5, 0.35, 3, i % 2 ? '#ffffff' : acc);
+      for (const dx of [-9.4, 9.4]) { solid(x + dx, 0.6, f - 4.5, 1.4, 1.2, 1.4, '#8d6e63'); city.sph(x + dx, 1.9, f - 4.5, 1, '#66bb6a'); }
+      label([g.e + ' ' + g.n.toUpperCase(), '@' + g.u + '’s ' + g.k + ' 💖'], x, 9, f - 0.2, 19.4, 3.8, '-z', acc, '#fff', { border: '#ffe066' });
+      shopProp(g.prop, x, 11.6, z, acc);
     } else if (g.t === 'pool') {
       city.box(x, 0.2, z, 86, 0.3, 42, '#ffffff'); city.box(x, 0.36, z, 72, 0.3, 28, '#29b6f6');
       for (let i = 1; i < 6; i++) city.box(x - 36 + i * 12, 0.55, z, 0.25, 0.15, 28, i % 2 ? '#ff4fa3' : '#ffe066');
@@ -915,6 +948,7 @@ function buildGifts() {
     }
     if (!g.built) place(g.e + ' ' + g.n + ' (@' + g.u + ')', g.px, g.pz, g.x, g.z);
   }
+  { const st = GIFTS.filter(g => g.street); if (st.length) place('🛍️ Followers’ Street (' + st.length + ' shops)', (st[0].x + st[st.length - 1].x) / 2, 492, (st[0].x + st[st.length - 1].x) / 2, 506); }
 }
 function goGift(g) { closeSheets(); teleport(g.px, g.pz, g.x, g.z); setTimeout(() => openGift(g), 300); }
 let giftSeen = null;
