@@ -41,7 +41,7 @@ export function createCafe(ctx) {
 
   /* ---------- challenge from a friend's link ---------- */
   const q = new URLSearchParams(location.search);
-  let CH = null; { const g = q.get('game'), lv = parseInt(q.get(g === 'jellystack' ? 'sc' : 'lv'), 10); if ((g === 'ballsmash' || g === 'jellystack') && lv > 0 && lv < 10000) CH = { g, lv, by: (q.get('by') || '').replace(/[^\w.]/g, '').slice(0, 30) }; }
+  let CH = null; { const g = q.get('game'), lv = parseInt(q.get(g === 'ballsmash' ? 'lv' : 'sc'), 10); if ((g === 'ballsmash' || g === 'jellystack' || g === 'drift') && lv > 0 && lv < 10000) CH = { g, lv, by: (q.get('by') || '').replace(/[^\w.]/g, '').slice(0, 30) }; }
 
   /* ---------- UI ---------- */
   const css = document.createElement('style'); css.textContent = `
@@ -363,7 +363,7 @@ export function createCafe(ctx) {
     big(T('SMASH! 🍬', 'स्मैश! 🍬'));
   }
   function playBallSmash(n) {
-    cur = 'bs'; SK.phase = 'off'; cancelAnimationFrame(SK.raf); el('cBar').parentNode.style.display = ''; if (!built) build(); showScreen('game'); lastT = performance.now(); cancelAnimationFrame(raf); phase = 'play';
+    stopAll(); cur = 'bs'; el('cBar').parentNode.style.display = ''; if (!built) build(); showScreen('game'); lastT = performance.now(); cancelAnimationFrame(raf); phase = 'play';
     startLevel(n || E.bsLevel || 1); raf = requestAnimationFrame(frameB);
   }
 
@@ -479,9 +479,129 @@ export function createCafe(ctx) {
     el('cHand').style.display = (E.stPlays || 0) === 0 ? 'block' : 'none'; el('cHandT').textContent = T('Tap to drop the layer!', 'लेयर गिराने के लिए टैप करो!'); big(T('STACK! 🍮', 'स्टैक! 🍮'));
   }
   function playStack() {
-    cur = 'st'; phase = 'off'; cancelAnimationFrame(raf); if (!SK.built) stackBuild(); stackFit(); showScreen('game'); lastT = performance.now(); cancelAnimationFrame(SK.raf);
+    stopAll(); cur = 'st'; if (!SK.built) stackBuild(); stackFit(); showScreen('game'); lastT = performance.now(); cancelAnimationFrame(SK.raf);
     stackStart(); SK.raf = requestAnimationFrame(frameS);
   }
+
+  /* ================= 🚗 KAWAII DRIFT =================
+     A cute car drives along a zig-zag candy road floating in the sky. Tap to drift round each corner;
+     miss a corner and the car tumbles off. Collect lollipops for bonus points. */
+  const DR = { built: false, phase: 'off', raf: 0, tiles: [], pool: [], heading: 0, pos: new THREE.Vector3(), yaw: 0, speed: 5, score: 0, turns: 0, candies: 0, t: 0, fallV: 0, coins: 0, puffs: [], gx: 0, gz: 0, dirN: 0, segLeft: 0, camT: new THREE.Vector3() };
+  const DIRS = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, -1)], TILE = 2;
+  const TCOLS = ['#ffb3d1', '#ffe1a8', '#bfe9ff', '#d8c8ff', '#c9f2df'];
+  function driftBuild() {
+    DR.built = true; const s = DR.scene = new THREE.Scene();
+    s.background = canvasTex(4, 256, (g, w, h) => { const grd = g.createLinearGradient(0, 0, 0, h); grd.addColorStop(0, '#ffd1e8'); grd.addColorStop(0.5, '#ffe9f4'); grd.addColorStop(1, '#bfe4ff'); g.fillStyle = grd; g.fillRect(0, 0, w, h); });
+    s.fog = new THREE.Fog(0xffe9f4, 30, 60);
+    DR.cam = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 200);
+    s.add(new THREE.HemisphereLight(0xffffff, 0xffc2e0, 1.3)); DR.sun = new THREE.DirectionalLight(0xfff4e8, 1.4); s.add(DR.sun, DR.sun.target);
+    DR.tileG = new RoundedBoxGeometry(TILE, 0.5, TILE, 2, 0.08); DR.tileM = TCOLS.map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.5 }));
+    DR.candyG = new THREE.SphereGeometry(0.32, 16, 12); DR.stickG = new THREE.CylinderGeometry(0.04, 0.04, 0.6, 6); DR.candyM = ['#ff4f9e', '#4fb6ff', '#ffb31a', '#8a6bff', '#2ec99a'].map(c => new THREE.MeshStandardMaterial({ map: candyTex, color: c, roughness: 0.25 })); DR.stickM = new THREE.MeshStandardMaterial({ color: '#ffffff' });
+    // the car: rounded pink body, white roof, headlight eyes, little wheels
+    const car = DR.car = new THREE.Group(), body = new THREE.Mesh(new RoundedBoxGeometry(1.3, 0.55, 0.9, 3, 0.22), new THREE.MeshStandardMaterial({ color: '#ff5fa8', roughness: 0.3 }));
+    body.position.y = 0.45; car.add(body);
+    const roof = new THREE.Mesh(new RoundedBoxGeometry(0.7, 0.42, 0.78, 3, 0.18), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.3 })); roof.position.set(-0.12, 0.85, 0); car.add(roof);
+    const win = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.26), new THREE.MeshStandardMaterial({ color: '#8fd3ff', roughness: 0.1 })); win.position.set(0.24, 0.86, 0); win.rotation.y = Math.PI / 2; car.add(win);
+    const eye = new THREE.MeshBasicMaterial({ color: '#2b1426' }), shine = new THREE.MeshBasicMaterial({ color: '#ffffff' }), blush = new THREE.MeshBasicMaterial({ color: '#ff9ec7' });
+    for (const z of [-0.24, 0.24]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), eye); e.position.set(0.66, 0.5, z); e.scale.x = 0.4; car.add(e); const h = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 6), shine); h.position.set(0.7, 0.53, z + 0.02); car.add(h); const b = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), blush); b.position.set(0.62, 0.38, z * 1.55); b.scale.x = 0.4; car.add(b); }
+    const bow = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.05, 8, 16), new THREE.MeshStandardMaterial({ color: '#ffd34d' })); bow.position.set(-0.12, 1.12, 0); bow.rotation.x = Math.PI / 2; car.add(bow);
+    const wg = new THREE.CylinderGeometry(0.17, 0.17, 0.14, 14), wm = new THREE.MeshStandardMaterial({ color: '#5b3a5e' });
+    for (const x of [-0.4, 0.4]) for (const z of [-0.45, 0.45]) { const w = new THREE.Mesh(wg, wm); w.rotation.x = Math.PI / 2; w.position.set(x, 0.18, z); car.add(w); }
+    s.add(car);
+    DR.puffG = new THREE.SphereGeometry(0.22, 10, 8); DR.puffM = ['#ffffff', '#ffd1e8', '#d8c8ff'].map(c => new THREE.MeshStandardMaterial({ color: c, transparent: true, opacity: 0.9, roughness: 1 }));
+    for (let i = 0; i < 40; i++) { const m = new THREE.Mesh(DR.puffG, DR.puffM[i % 3]); m.visible = false; s.add(m); DR.puffs.push({ m, life: 0, v: new THREE.Vector3() }); }
+    for (let i = 0; i < 20; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: starTex, transparent: true, depthWrite: false })); sp.visible = false; s.add(sp); DR.puffs.push({ m: sp, life: 0, v: new THREE.Vector3(), star: true }); }
+    const cm = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, emissive: '#ffffff', emissiveIntensity: 0.3 }), cg = new THREE.SphereGeometry(1, 12, 8); DR.clouds = [];
+    for (let i = 0; i < 14; i++) { const c = new THREE.Mesh(cg, cm); c.scale.set(rnd(2, 4), rnd(0.8, 1.4), rnd(2, 4)); s.add(c); DR.clouds.push(c); }
+  }
+  function addTile(gx, gz, candy) {
+    const m = new THREE.Mesh(DR.tileG, DR.tileM[(gx + gz + 50) % TCOLS.length]); const x = gx * TILE, z = gz * TILE; m.position.set(x, -4, z); DR.scene.add(m);
+    const T0 = { m, x, z, y: -0.25, rise: 1, fall: 0, candy: null, idx: DR.tiles.length };
+    if (candy) { const g = new THREE.Group(), b = new THREE.Mesh(DR.candyG, DR.candyM[(gx + gz + 99) % 5]), st = new THREE.Mesh(DR.stickG, DR.stickM); st.position.y = -0.35; g.add(b, st); g.position.set(x, 0.9, z); DR.scene.add(g); T0.candy = g; }
+    DR.tiles.push(T0);
+  }
+  function extendPath(n) {
+    for (let i = 0; i < n; i++) {
+      if (DR.segLeft <= 0) { DR.dirN ^= 1; DR.segLeft = 1 + Math.floor(Math.random() * (DR.tiles.length < 12 ? 3 : 5)); }
+      const d = DIRS[DR.dirN]; DR.gx += d.x; DR.gz += d.z; DR.segLeft--;
+      addTile(DR.gx, DR.gz, DR.tiles.length > 6 && Math.random() < 0.13);
+    }
+  }
+  function driftReset() {
+    for (const t of DR.tiles) { DR.scene.remove(t.m); if (t.candy) DR.scene.remove(t.candy); } DR.tiles = [];
+    // a 3x3 start pad, then the road
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) addTile(a, b, false);
+    DR.tiles.forEach(t => { t.m.position.y = t.y; t.rise = 0; });
+    DR.gx = 1; DR.gz = 0; DR.dirN = 0; DR.segLeft = 2; extendPath(40);
+    DR.pos.set(0, 0, 0); DR.heading = 0; DR.yaw = 0; DR.speed = 4.6; DR.score = 0; DR.turns = 0; DR.candies = 0; DR.fallV = 0; DR.t = 0; DR.lastIdx = 0;
+    DR.car.position.set(0, 0, 0); DR.car.rotation.set(0, 0, 0); DR.camT.set(0, 0, 0);
+    for (const c of DR.clouds) c.position.set(rnd(-25, 25), rnd(-14, -8), rnd(-25, 25));
+  }
+  const yawOf = n => n === 0 ? 0 : Math.PI / 2; // +x faces 0, -z faces +90°
+  function onRoad(p) { for (let i = Math.max(0, DR.lastIdx - 12); i < Math.min(DR.tiles.length, DR.lastIdx + 14); i++) { const t = DR.tiles[i]; if (t.fall > 0.6) continue; if (Math.abs(p.x - t.x) <= TILE / 2 + 0.12 && Math.abs(p.z - t.z) <= TILE / 2 + 0.12) { if (i > DR.lastIdx) DR.lastIdx = i; return t; } } return null; }
+  function puff(star) { const p = DR.puffs.find(q => !!q.star === !!star && q.life <= 0); if (!p) return; p.life = star ? 0.7 : 0.8; p.m.visible = true; p.m.position.copy(DR.car.position).add(new THREE.Vector3(rnd(-0.3, 0.3), star ? 1 : 0.25, rnd(-0.3, 0.3))); p.v.set(rnd(-1, 1), rnd(0.5, star ? 4 : 1.5), rnd(-1, 1)); p.m.scale.setScalar(star ? 0.6 : rnd(0.7, 1.2)); }
+  function driftTap() {
+    if (DR.phase !== 'play') return; el('cHand').style.display = 'none';
+    DR.heading ^= 1; DR.turns++; DR.score++; for (let i = 0; i < 6; i++) puff(false); beep(300, 180, 0.12, 'sawtooth', 0.05); noise(0.18, 1800, 0.07); buzz(8); hudDrift();
+  }
+  function hudDrift() { el('cBalls').innerHTML = '🚗 ' + DR.score + '<small>' + T('SCORE', 'स्कोर') + '</small>'; el('cLv').innerHTML = 'KAWAII DRIFT<small>' + T('best ', 'बेस्ट ') + (E.drBest || 0) + '</small>'; }
+  function driftFit() { const portrait = innerHeight > innerWidth; DR.cam.aspect = innerWidth / innerHeight; DR.cam.fov = portrait ? 50 : 36; DR.cam.updateProjectionMatrix(); }
+  function frameD(now) {
+    if (DR.phase === 'off') return; DR.raf = requestAnimationFrame(frameD);
+    const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now; DR.t += dt;
+    const d = DIRS[DR.heading];
+    if (DR.phase === 'play') {
+      DR.speed = Math.min(10.5, 4.6 + DR.t * 0.09);
+      DR.pos.addScaledVector(d, DR.speed * dt);
+      const tile = onRoad(DR.pos);
+      if (!tile) { DR.phase = 'fall'; DR.fallT = 0; sLose(); buzz([30, 40, 70]); }
+      // lollipops
+      for (let i = Math.max(0, DR.lastIdx - 2); i < Math.min(DR.tiles.length, DR.lastIdx + 3); i++) { const t = DR.tiles[i]; if (t.candy && t.candy.visible && Math.hypot(t.x - DR.pos.x, t.z - DR.pos.z) < 1.1) { t.candy.visible = false; DR.candies++; DR.score += 3; sPop(8); for (let k = 0; k < 6; k++) puff(true); big('🍭 +3'); hudDrift(); } }
+      if (DR.tiles.length - DR.lastIdx < 30) extendPath(20);
+      if (Math.random() < dt * 6) puff(false);
+    }
+    // drift: the car swings round to its new heading with a little overshoot
+    const want = yawOf(DR.heading); DR.yawV = (DR.yawV || 0) + ((want - DR.yaw) * 90 - (DR.yawV || 0) * 11) * dt; DR.yaw += DR.yawV * dt;
+    DR.car.position.set(DR.pos.x, DR.car.position.y, DR.pos.z); DR.car.rotation.y = DR.yaw; DR.car.rotation.x = (DR.yaw - want) * 0.25;
+    if (DR.phase === 'play') DR.car.position.y = Math.abs(Math.sin(DR.t * 14)) * 0.04;
+    if (DR.phase === 'fall') { DR.fallT += dt; DR.fallV -= 22 * dt; DR.pos.addScaledVector(d, DR.speed * 0.5 * dt); DR.car.position.y += DR.fallV * dt; DR.car.rotation.z += dt * 4; if (DR.fallT > 1.1) driftOver(); }
+    // tiles rise in ahead and drop away behind
+    for (let i = 0; i < DR.tiles.length; i++) { const t = DR.tiles[i];
+      if (t.rise > 0 && i < DR.lastIdx + 22) { t.rise = Math.max(0, t.rise - dt * 3); t.m.position.y = t.y - t.rise * t.rise * 4; }
+      if (i < DR.lastIdx - 3 && DR.phase !== 'off') { t.fall += dt; t.m.position.y = t.y - t.fall * t.fall * 9; if (t.candy) t.candy.position.y = t.m.position.y + 1.15; }
+      if (t.candy && t.candy.visible) { t.candy.rotation.y += dt * 2; if (!t.fall) t.candy.position.y = t.m.position.y + 1.15 + Math.sin(DR.t * 3 + i) * 0.1; }
+    }
+    for (const p of DR.puffs) if (p.life > 0) { p.life -= dt; p.m.position.addScaledVector(p.v, dt); if (p.star) p.m.material.opacity = Math.min(1, p.life * 2); else { p.m.scale.multiplyScalar(1 + dt * 0.8); p.m.material.opacity = 0.9; } if (p.life <= 0) p.m.visible = false; }
+    DR.camT.lerp(DR.pos, Math.min(1, dt * 5)); const portrait = innerHeight > innerWidth, k = portrait ? 1.15 : 1;
+    DR.cam.position.set(DR.camT.x - 9 * k, 15 * k, DR.camT.z + 9 * k); DR.cam.lookAt(DR.camT.x + 2, 0, DR.camT.z - 2);
+    DR.sun.position.set(DR.camT.x - 5, 12, DR.camT.z + 8); DR.sun.target.position.copy(DR.camT);
+    for (const c of DR.clouds) { if (c.position.x < DR.camT.x - 30) c.position.x += 55; if (c.position.z > DR.camT.z + 30) c.position.z -= 55; }
+    renderer.render(DR.scene, DR.cam);
+  }
+  function driftOver() {
+    DR.phase = 'end'; won = DR.score > 0;
+    const nb = DR.score > (E.drBest || 0); E.drBest = Math.max(E.drBest || 0, DR.score); E.drPlays = (E.drPlays || 0) + 1;
+    const left = todayLeft(); DR.coins = DR.score >= 10 ? Math.min(left, Math.min(50, Math.round(DR.score * 0.8))) : 0;
+    if (DR.coins > 0) { E.cafeToday = (E.cafeToday || 0) + DR.coins; ctx.earn(DR.coins); } else ctx.saveEcon && ctx.saveEcon(true);
+    try { ctx.missionTick && ctx.missionTick('cafe'); } catch (e) { }
+    if (cur !== 'dr') return;
+    el('cEnd').style.display = 'flex'; const stars = DR.score >= 100 ? 3 : DR.score >= 50 ? 2 : DR.score >= 20 ? 1 : 0;
+    el('cStars').style.display = ''; [...el('cStars').children].forEach((s, i) => { s.classList.remove('on'); if (i < stars) setTimeout(() => { s.classList.add('on'); beep(660 * Math.pow(2, i * 4 / 12), 0, 0.2, 'triangle', 0.14); }, 300 + i * 250); });
+    el('cEt').textContent = nb && DR.score > 0 ? T('🎉 NEW BEST DRIFT!', '🎉 नया बेस्ट ड्रिफ़्ट!') : T('Oops, off the road! 🚗', 'उफ़, सड़क से गिर गए! 🚗');
+    el('cNum').textContent = DR.score; el('cEs').textContent = T(`${DR.turns} drifts • ${DR.candies} lollipops • best `, `${DR.turns} ड्रिफ़्ट • ${DR.candies} लॉलीपॉप • बेस्ट `) + (E.drBest || 0);
+    const beat = CH && CH.g === 'drift' && DR.score > CH.lv ? T(' • You beat ', ' • आपने हराया ') + (CH.by ? '@' + CH.by : T('your friend', 'दोस्त को')) + '! 🏆' : '';
+    el('cCo').textContent = (DR.coins > 0 ? '🪙 +' + DR.coins + T(' coins', ' कॉइन') : DR.score < 10 ? T('Score 10+ to earn coins', '10+ स्कोर पर कॉइन मिलेंगे') : T('☕ Today’s café coins done — play for fun!', '☕ आज के कैफ़े कॉइन पूरे — मज़े के लिए खेलो!')) + beat;
+    el('cMain').textContent = T('↻ DRIVE AGAIN', '↻ फिर से चलाओ'); el('cMore').style.display = 'none';
+    el('cStory').textContent = T('📸 Instagram Story', '📸 Instagram स्टोरी'); el('cDare').textContent = T('🏆 Challenge a friend', '🏆 दोस्त को चैलेंज');
+    el('cTip').textContent = T('Story tip: add a 🔗 Link sticker with ' + SITE, 'स्टोरी टिप: 🔗 Link स्टिकर में ' + SITE + ' डालो'); el('cMenu').textContent = T('☕ Café menu', '☕ कैफ़े मेन्यू');
+    try { ctx.afterBreak && ctx.afterBreak(); } catch (e) { }
+  }
+  function driftStart() {
+    el('cEnd').style.display = 'none'; driftReset(); DR.phase = 'play'; hudDrift(); el('cBar').parentNode.style.display = 'none';
+    el('cHand').style.display = (E.drPlays || 0) === 0 ? 'block' : 'none'; el('cHandT').textContent = T('Tap to drift round the corners!', 'मोड़ पर ड्रिफ़्ट के लिए टैप करो!'); big(T('DRIVE! 🚗', 'चलो! 🚗'));
+  }
+  function playDrift() { stopAll(); cur = 'dr'; if (!DR.built) driftBuild(); driftFit(); showScreen('game'); lastT = performance.now(); driftStart(); DR.raf = requestAnimationFrame(frameD); }
+  function stopAll() { phase = 'off'; cancelAnimationFrame(raf); SK.phase = 'off'; cancelAnimationFrame(SK.raf); DR.phase = 'off'; cancelAnimationFrame(DR.raf); }
 
   /* ---------- sharing: Instagram Story image + challenge link ---------- */
   function cardImage() {
@@ -492,13 +612,14 @@ export function createCafe(ctx) {
     const text = (s, x, y, size, color, sh, w = 800) => { g.font = font(w, size); g.textAlign = 'center'; if (sh) { g.fillStyle = sh; g.fillText(s, x, y + size * 0.09); } g.fillStyle = color; g.fillText(s, x, y); };
     const rr = (x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
     text('KAWAII GAME CAFÉ', 540, 190, 104, '#ffffff', '#e0328a');
-    text(cur === 'st' ? '🍮 JELLY STACK 🍓' : '🍬 BALL SMASH 💥', 540, 300, 76, '#fff06a', '#ff7a00');
+    text(cur === 'dr' ? '🚗 KAWAII DRIFT 🎀' : cur === 'st' ? '🍮 JELLY STACK 🍓' : '🍬 BALL SMASH 💥', 540, 300, 76, '#fff06a', '#ff7a00');
     // snapshot of the game
-    try { if (cur === 'st') renderer.render(SK.scene, SK.cam); else renderer.render(scene, cam); const src = renderer.domElement, sw = src.width, sh = src.height, side = Math.min(sw, sh * 0.82), sx = (sw - side) / 2, sy = Math.max(0, (sh - side) / 2 - sh * 0.04);
+    try { if (cur === 'dr') renderer.render(DR.scene, DR.cam); else if (cur === 'st') renderer.render(SK.scene, SK.cam); else renderer.render(scene, cam); const src = renderer.domElement, sw = src.width, sh = src.height, side = Math.min(sw, sh * 0.82), sx = (sw - side) / 2, sy = Math.max(0, (sh - side) / 2 - sh * 0.04);
       g.save(); rr(110, 370, 860, 860, 60); g.fillStyle = '#fff'; g.shadowColor = 'rgba(160,0,90,.35)'; g.shadowBlur = 40; g.fill(); g.restore();
       g.save(); rr(130, 390, 820, 820, 46); g.clip(); g.drawImage(src, sx, sy, side, side, 130, 390, 820, 820); g.restore(); } catch (e) { }
     g.save(); rr(140, 1270, 800, 300, 50); g.fillStyle = '#ffffff'; g.fill(); g.restore();
-    if (cur === 'st') { text(T('My tower: ', 'मेरा टावर: ') + SK.n + T(' layers!', ' लेयर!'), 540, 1380, 76, '#e0328a'); text(T('Best ', 'बेस्ट ') + (E.stBest || 0) + ' 🍮', 540, 1460, 58, '#3a1030', null, 700); }
+    if (cur === 'dr') { text(T('I drifted to ', 'मेरा ड्रिफ़्ट स्कोर ') + DR.score + '!', 540, 1380, 76, '#e0328a'); text(DR.turns + T(' drifts • ', ' ड्रिफ़्ट • ') + DR.candies + ' 🍭', 540, 1460, 58, '#3a1030', null, 700); }
+    else if (cur === 'st') { text(T('My tower: ', 'मेरा टावर: ') + SK.n + T(' layers!', ' लेयर!'), 540, 1380, 76, '#e0328a'); text(T('Best ', 'बेस्ट ') + (E.stBest || 0) + ' 🍮', 540, 1460, 58, '#3a1030', null, 700); }
     else if (won) { text(T('LEVEL ', 'लेवल ') + level + T(' CLEARED!', ' पूरा!'), 540, 1370, 82, '#e0328a'); text(T('Score ', 'स्कोर ') + fmt(score) + '  ' + '⭐'.repeat([...el('cStars').children].filter(s => s.classList.contains('on')).length || 1), 540, 1460, 58, '#3a1030', null, 700); }
     else { text(T('I smashed ', 'मैंने गिराए ') + off + '/' + total + T(' toys!', ' खिलौने!'), 540, 1380, 70, '#e0328a'); text(T('Level ', 'लेवल ') + level, 540, 1460, 58, '#3a1030', null, 700); }
     if (me()) text('@' + me(), 540, 1535, 46, '#8a3a6a', null, 700);
@@ -509,7 +630,7 @@ export function createCafe(ctx) {
   }
   // Instagram / Facebook's own in-app browser can't save files or open the share menu with a picture
   const UA = navigator.userAgent || '', inApp = /Instagram|FBAN|FBAV|FB_IAB|FBIOS|Line\//i.test(UA), android = /Android/i.test(UA);
-  function chromeLink() { const u = new URL(location.href); u.search = '?game=' + (cur === 'st' ? 'jellystack' : 'ballsmash'); u.hash = ''; return 'intent://' + u.host + u.pathname + u.search + '#Intent;scheme=https;package=com.android.chrome;end'; }
+  function chromeLink() { const u = new URL(location.href); u.search = '?game=' + (cur === 'dr' ? 'drift' : cur === 'st' ? 'jellystack' : 'ballsmash'); u.hash = ''; return 'intent://' + u.host + u.pathname + u.search + '#Intent;scheme=https;package=com.android.chrome;end'; }
   function showPicture(dataUrl) {
     el('cPicImg').src = dataUrl; el('cPic').style.display = 'flex';
     el('cPicT').textContent = T('Press and hold the picture → Save / Download image', 'फ़ोटो को दबाकर रखो → Save / Download image');
@@ -527,6 +648,7 @@ export function createCafe(ctx) {
     showPicture(c.toDataURL('image/png')); // computer or old phone: show it with a download button
   }
   async function shareDare() {
+    if (cur === 'dr') { const url = `https://${SITE}/?game=drift&sc=${DR.score}` + (me() ? '&by=' + encodeURIComponent(me()) : ''), text = T(`I scored ${DR.score} in Kawaii Drift 🚗🎀 Can you beat me?`, `मैंने Kawaii Drift में ${DR.score} स्कोर किया 🚗🎀 क्या तुम मुझे हरा सकते हो?`); try { ctx.missionTick && ctx.missionTick('share'); } catch (e) { } try { if (navigator.share) { await navigator.share({ text, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; } try { await navigator.clipboard.writeText(text + ' ' + url); toast(T('✅ Link copied — paste it in an Instagram DM', '✅ लिंक कॉपी — Instagram DM में भेजो')); } catch (e) { prompt(T('Copy this link:', 'यह लिंक कॉपी करो:'), url); } return; }
     if (cur === 'st') { const url = `https://${SITE}/?game=jellystack&sc=${SK.n}` + (me() ? '&by=' + encodeURIComponent(me()) : ''), text = T(`I stacked ${SK.n} jelly layers in Kawaii Jelly Stack 🍮 Can you go higher?`, `मैंने Kawaii Jelly Stack में ${SK.n} लेयर जमाई 🍮 क्या तुम ऊँचा जा सकते हो?`); try { ctx.missionTick && ctx.missionTick('share'); } catch (e) { } try { if (navigator.share) { await navigator.share({ text, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; } try { await navigator.clipboard.writeText(text + ' ' + url); toast(T('✅ Link copied — paste it in an Instagram DM', '✅ लिंक कॉपी — Instagram DM में भेजो')); } catch (e) { prompt(T('Copy this link:', 'यह लिंक कॉपी करो:'), url); } return; }
     const lv = won ? level : Math.max(1, level - 1), url = `https://${SITE}/?game=ballsmash&lv=${lv}` + (me() ? '&by=' + encodeURIComponent(me()) : '');
     const text = T(`I reached level ${lv} in Kawaii Ball Smash 🍬💥 Can you beat me?`, `मैं Kawaii Ball Smash में लेवल ${lv} तक पहुँचा 🍬💥 क्या तुम मुझे हरा सकते हो?`);
@@ -540,7 +662,7 @@ export function createCafe(ctx) {
     { id: 'ballsmash', name: ['Ball Smash', 'बॉल स्मैश'], d: ['Smash towers of cute toys', 'प्यारे खिलौनों के टावर गिराओ'], art: '🧸🍬', bg: 'linear-gradient(135deg,#8fd8ff,#ffc9e3)', tag: ['NEW', 'नया'] },
     { id: 'stack', name: ['Jelly Stack', 'जेली स्टैक'], d: ['Stack jellies sky-high', 'जेली ऊँची जमाओ'], art: '🍮🍓', bg: 'linear-gradient(135deg,#ffb3d1,#b79bff)', tag: ['NEW', 'नया'] },
     { id: 'rush', name: ['Sale Rush', 'सेल रश'], d: ['30-second cart smash', '30 सेकंड कार्ट स्मैश'], art: '🛒💥', bg: 'linear-gradient(135deg,#ff9ec7,#ffd34d)', tag: ['PLAY', 'खेलो'] },
-    { id: 'drift', name: ['Kawaii Drift', 'कवाई ड्रिफ़्ट'], d: ['Race a cute car', 'प्यारी कार रेस'], art: '🚗🎀', bg: 'linear-gradient(135deg,#b79bff,#8fe3c3)', soon: 1 },
+    { id: 'drift', name: ['Kawaii Drift', 'कवाई ड्रिफ़्ट'], d: ['Drift a cute car in the sky', 'आसमान में प्यारी कार ड्रिफ़्ट'], art: '🚗🎀', bg: 'linear-gradient(135deg,#b79bff,#8fe3c3)', tag: ['NEW', 'नया'] },
     { id: 'puzzle', name: ['Cute Puzzle', 'क्यूट पज़ल'], d: ['Match kawaii toys', 'कवाई खिलौने मिलाओ'], art: '🧩🐰', bg: 'linear-gradient(135deg,#ffd34d,#ff9ec7)', soon: 1 },
     { id: 'doodle', name: ['Doodle Draw', 'डूडल ड्रॉ'], d: ['Draw a line, save the teddy', 'लाइन बनाओ, टेडी बचाओ'], art: '✏️🧸', bg: 'linear-gradient(135deg,#8fe3c3,#7fc8ff)', soon: 1 },
   ];
@@ -549,8 +671,8 @@ export function createCafe(ctx) {
     const left = todayLeft(), done = DAILY_CAP - left;
     el('cSub').textContent = T(`Play any game • earn coins • today ${done}/${DAILY_CAP} 🪙`, `कोई भी गेम खेलो • कॉइन कमाओ • आज ${done}/${DAILY_CAP} 🪙`);
     el('cMeter').style.width = (100 * done / DAILY_CAP) + '%';
-    const ch = el('cCh'); if (CH) { ch.style.display = 'block'; ch.textContent = '🏆 ' + (CH.by ? '@' + CH.by : T('Your friend', 'दोस्त')) + (CH.g === 'jellystack' ? T(` stacked ${CH.lv} jelly layers — go higher!`, ` ने ${CH.lv} जेली लेयर जमाई — और ऊँचा जाओ!`) : T(` reached Ball Smash level ${CH.lv} — beat it!`, ` Ball Smash में लेवल ${CH.lv} तक पहुँचा — उसे हराओ!`)); } else ch.style.display = 'none';
-    el('cGrid').innerHTML = GAMES.map(g => `<button class="ccard${g.soon ? ' soon' : ''}" data-g="${g.id}"><span class="tag">${g.soon ? T('SOON', 'जल्द') : g.id === 'stack' && (E.stBest || 0) > 0 ? T('BEST ', 'बेस्ट ') + E.stBest : g.id === 'ballsmash' && (E.bsLevel || 1) > 1 ? T('LV ', 'लेवल ') + (E.bsLevel || 1) : T(g.tag[0], g.tag[1])}</span><div class="art" style="background:${g.bg}">${g.art}</div><b>${T(g.name[0], g.name[1])}</b><small>${T(g.d[0], g.d[1])}</small></button>`).join('');
+    const ch = el('cCh'); if (CH) { ch.style.display = 'block'; ch.textContent = '🏆 ' + (CH.by ? '@' + CH.by : T('Your friend', 'दोस्त')) + (CH.g === 'drift' ? T(` scored ${CH.lv} in Kawaii Drift — beat it!`, ` ने Kawaii Drift में ${CH.lv} स्कोर किया — उसे हराओ!`) : CH.g === 'jellystack' ? T(` stacked ${CH.lv} jelly layers — go higher!`, ` ने ${CH.lv} जेली लेयर जमाई — और ऊँचा जाओ!`) : T(` reached Ball Smash level ${CH.lv} — beat it!`, ` Ball Smash में लेवल ${CH.lv} तक पहुँचा — उसे हराओ!`)); } else ch.style.display = 'none';
+    el('cGrid').innerHTML = GAMES.map(g => `<button class="ccard${g.soon ? ' soon' : ''}" data-g="${g.id}"><span class="tag">${g.soon ? T('SOON', 'जल्द') : g.id === 'drift' && (E.drBest || 0) > 0 ? T('BEST ', 'बेस्ट ') + E.drBest : g.id === 'stack' && (E.stBest || 0) > 0 ? T('BEST ', 'बेस्ट ') + E.stBest : g.id === 'ballsmash' && (E.bsLevel || 1) > 1 ? T('LV ', 'लेवल ') + (E.bsLevel || 1) : T(g.tag[0], g.tag[1])}</span><div class="art" style="background:${g.bg}">${g.art}</div><b>${T(g.name[0], g.name[1])}</b><small>${T(g.d[0], g.d[1])}</small></button>`).join('');
     el('cNote').textContent = T(`More games are coming! Comment the game you want next on ${PAGE} 💬`, `और गेम आ रहे हैं! अगला कौन सा गेम चाहिए, ${PAGE} पर कमेंट करो 💬`);
   }
   el('cGrid').addEventListener('click', e => {
@@ -558,29 +680,30 @@ export function createCafe(ctx) {
     if (g.soon) { toast(T(`${g.name[0]} is coming soon! Tell us in the comments on ${PAGE} 💬`, `${g.name[1]} जल्द आ रहा है! ${PAGE} पर कमेंट करो 💬`)); return; }
     if (g.id === 'rush') { close(); ctx.openRush && ctx.openRush(); return; }
     if (g.id === 'stack') return playStack();
+    if (g.id === 'drift') return playDrift();
     if (g.id === 'ballsmash') playBallSmash(CH && !(E.bsPlays > 0) ? 1 : (E.bsLevel || 1));
   });
 
-  function showScreen(s) { el('cHub').style.display = s === 'hub' ? 'block' : 'none'; el('cGame').style.display = s === 'game' ? 'block' : 'none'; if (s === 'hub') { phase = 'off'; cancelAnimationFrame(raf); SK.phase = 'off'; cancelAnimationFrame(SK.raf); el('cEnd').style.display = 'none'; renderHub(); } screen = s; }
+  function showScreen(s) { el('cHub').style.display = s === 'hub' ? 'block' : 'none'; el('cGame').style.display = s === 'game' ? 'block' : 'none'; if (s === 'hub') { stopAll(); el('cEnd').style.display = 'none'; renderHub(); } screen = s; }
   let screen = 'hub', isOpen = false;
   function open(game) {
     isOpen = true; window.__cafeOn = true; document.body.classList.add('cafeing'); try { ctx.closeSheets && ctx.closeSheets(); } catch (e) { }
-    if (game === 'ballsmash') playBallSmash(); else if (game === 'jellystack') playStack(); else showScreen('hub');
+    if (game === 'ballsmash') playBallSmash(); else if (game === 'jellystack') playStack(); else if (game === 'drift') playDrift(); else showScreen('hub');
   }
   function close() {
-    isOpen = false; phase = 'off'; cancelAnimationFrame(raf); SK.phase = 'off'; cancelAnimationFrame(SK.raf); window.__cafeOn = false; document.body.classList.remove('cafeing'); el('pgCafe').style.display = 'none';
+    isOpen = false; stopAll(); window.__cafeOn = false; document.body.classList.remove('cafeing'); el('pgCafe').style.display = 'none';
     try { ctx.onClose && ctx.onClose(); } catch (e) { }
   }
 
   /* ---------- input ---------- */
-  el('cGame').addEventListener('pointerdown', e => { if (e.target.closest('button') || el('cEnd').style.display === 'flex') return; if (cur === 'st') stackDrop(); else throwAt(e.clientX, e.clientY); });
+  el('cGame').addEventListener('pointerdown', e => { if (e.target.closest('button') || el('cEnd').style.display === 'flex') return; if (cur === 'dr') driftTap(); else if (cur === 'st') stackDrop(); else throwAt(e.clientX, e.clientY); });
   el('cX').onclick = () => showScreen('hub');
   el('cBack').onclick = close; el('cMenu').onclick = () => showScreen('hub');
-  el('cMain').onclick = () => { if (cur === 'st') { stackStart(); } else startLevel(won ? level + 1 : level); };
+  el('cMain').onclick = () => { if (cur === 'dr') driftStart(); else if (cur === 'st') { stackStart(); } else startLevel(won ? level + 1 : level); };
   el('cMore').onclick = () => { if (extraUsed) return; ctx.showRewarded && ctx.showRewarded(() => { if (extraUsed) return; extraUsed = true; ballsLeft += 5; hud(); el('cEnd').style.display = 'none'; phase = 'play'; idleT = 0; lastShot = t; }); };
   el('cStory').onclick = shareStory; el('cPicX').onclick = () => { el('cPic').style.display = 'none'; }; el('cPicChrome').onclick = () => { location.href = chromeLink(); }; el('cDare').onclick = shareDare;
-  addEventListener('resize', () => { if (isOpen && cur === 'st' && SK.built) stackFit(); if (isOpen && cur === 'bs' && phase !== 'off' && built) { const { d } = design(level); fitCamera(Math.max(...d.art.map(r => r.length)) * S, d.art.length * S); } });
-  addEventListener('keydown', e => { if (!isOpen) return; if ((e.code === 'Space' || e.code === 'Enter') && cur === 'st' && SK.phase === 'play') { e.preventDefault(); stackDrop(); return; } if (e.code === 'Escape') { if (screen === 'game') showScreen('hub'); else close(); } });
+  addEventListener('resize', () => { if (isOpen && cur === 'st' && SK.built) stackFit(); if (isOpen && cur === 'dr' && DR.built) driftFit(); if (isOpen && cur === 'bs' && phase !== 'off' && built) { const { d } = design(level); fitCamera(Math.max(...d.art.map(r => r.length)) * S, d.art.length * S); } });
+  addEventListener('keydown', e => { if (!isOpen) return; if ((e.code === 'Space' || e.code === 'Enter') && cur === 'st' && SK.phase === 'play') { e.preventDefault(); stackDrop(); return; } if ((e.code === 'Space' || e.code === 'Enter') && cur === 'dr' && DR.phase === 'play') { e.preventDefault(); driftTap(); return; } if (e.code === 'Escape') { if (screen === 'game') showScreen('hub'); else close(); } });
 
   // one banner at the bottom of the café menu and the score card — never while a ball is flying
   { const B = { asked: false, empty: false }; setInterval(() => {
@@ -590,7 +713,7 @@ export function createCafe(ctx) {
   }, 700); }
 
   const api = { open, close, get on() { return isOpen; }, challenge: CH };
-  window.__cafe = api; Object.defineProperty(api, 'state', { get: () => ({ phase, level, ballsLeft, total, off, score, screen, cur, stack: SK.n, stackPhase: SK.phase, off: SK.cur && SK.top ? SK.cur[SK.axis] - SK.top[SK.axis] : 0 }) });
+  window.__cafe = api; Object.defineProperty(api, 'state', { get: () => ({ phase, level, ballsLeft, total, off, score, screen, cur, stack: SK.n, stackPhase: SK.phase, drift: DR.phase, dscore: DR.score, dnext: DR.built && DR.phase === 'play' ? (() => { let i = DR.lastIdx; const t0 = DR.tiles[i]; return t0 && i >= 9 ? { x: DR.pos.x - t0.x, z: DR.pos.z - t0.z, h: DR.heading, nx: DR.tiles[i + 1] ? DR.tiles[i + 1].x - t0.x : 0, nz: DR.tiles[i + 1] ? DR.tiles[i + 1].z - t0.z : 0 } : null; })() : null, off: SK.cur && SK.top ? SK.cur[SK.axis] - SK.top[SK.axis] : 0 }) });
   api._throw = throwAt; api._lv = n => { el('cEnd').style.display = 'none'; startLevel(n); };
   return api;
 }
