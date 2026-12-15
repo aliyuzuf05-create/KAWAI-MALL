@@ -3699,7 +3699,7 @@ const CAFE = { api: null, loading: null };
 async function openCafe(game) {
   try {
     if (RUSH.on) RUSH.leave();
-    if (!CAFE.api) { if (!CAFE.loading) { toast('☕ Opening the Game Café…'); CAFE.loading = import('./cafe/cafe.js?v=1'); } const m = await CAFE.loading;
+    if (!CAFE.api) { if (!CAFE.loading) { toast('☕ Opening the Game Café…'); CAFE.loading = import('./cafe/cafe.js?v=2'); } const m = await CAFE.loading;
       CAFE.api = m.createCafe({ renderer, T, ECON, earn, saveEcon, SND, initSound, showRewarded, pga, afterBreak, closeSheets, missionTick: k => { try { missionTick(k); } catch (e) { } }, openRush: () => RUSH.open(), onClose: () => { try { updateWallet(); } catch (e) { } } }); }
     CAFE.api.open(game);
   } catch (e) { console.error(e); CAFE.loading = null; window.__cafeOn = false; document.body.classList.remove('cafeing'); toast('😢 The café could not open — check your internet and try again'); }

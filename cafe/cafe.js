@@ -100,6 +100,10 @@ export function createCafe(ctx) {
 .clink{margin-top:12px;font-weight:800;font-size:17px;color:#fff;background:none;border:0;text-decoration:underline;text-shadow:0 2px 0 #e0328a}
 #pgCafe{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(6px + env(safe-area-inset-bottom));width:320px;max-width:96vw;min-height:50px;display:none;justify-content:center;z-index:3}
 #cToast{position:absolute;left:50%;bottom:calc(70px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(58,16,48,.9);color:#fff;font-weight:700;padding:9px 16px;border-radius:16px;font-size:14px;max-width:90vw;text-align:center;opacity:0;transition:opacity .3s;pointer-events:none;z-index:4}
+#cPic{position:absolute;inset:0;z-index:5;display:none;flex-direction:column;align-items:center;justify-content:center;background:rgba(58,16,48,.92);padding:14px;touch-action:auto;-webkit-user-select:auto;user-select:auto}
+#cPic img{max-height:62vh;max-width:88vw;border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.4);-webkit-touch-callout:default;pointer-events:auto}
+#cPic p{color:#fff;font-weight:800;text-align:center;font-size:17px;margin:12px 6px 4px;line-height:1.3}
+#cPic small{color:#ffd6ea;font-weight:700;text-align:center;font-size:13px}
 @keyframes cbob{50%{transform:translateY(-6px)}}
 @keyframes cpop{0%{opacity:0;transform:scale(.4)}20%{opacity:1;transform:scale(1.15)}35%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-30px)}}
 @keyframes ctap{50%{transform:translateY(12px) scale(.9)}}
@@ -117,7 +121,7 @@ export function createCafe(ctx) {
 <button class="cbtn" id="cMain"></button><div class="row2"><button class="cbtn gold" id="cMore"></button></div>
 <div class="row2"><button class="cbtn ig" id="cStory"></button><button class="cbtn alt" id="cDare"></button></div><div class="tip" id="cTip"></div></div>
 <button class="clink" id="cMenu"></button></div></div>
-<div id="pgCafe"></div><div id="cToast"></div>`;
+<div id="pgCafe"></div><div id="cToast"></div><div id="cPic"><img id="cPicImg" alt="Kawaii Ball Smash"><p id="cPicT"></p><small id="cPicS"></small><button class="cbtn ig" id="cPicChrome"></button><a class="cbtn alt" id="cPicDl" style="text-decoration:none"></a><button class="clink" id="cPicX"></button></div>`;
   document.body.appendChild(ui);
   let toastT = 0; const toast = t => { const x = el('cToast'); x.textContent = t; x.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(() => x.style.opacity = 0, 2600); };
 
@@ -386,13 +390,24 @@ export function createCafe(ctx) {
     text(T('Play FREE • ', 'फ़्री खेलो • ') + PAGE, 540, 1890, 40, '#6b2a5a', null, 700);
     return c;
   }
+  // Instagram / Facebook's own in-app browser can't save files or open the share menu with a picture
+  const UA = navigator.userAgent || '', inApp = /Instagram|FBAN|FBAV|FB_IAB|FBIOS|Line\//i.test(UA), android = /Android/i.test(UA);
+  function chromeLink() { const u = new URL(location.href); u.search = '?game=ballsmash'; u.hash = ''; return 'intent://' + u.host + u.pathname + u.search + '#Intent;scheme=https;package=com.android.chrome;end'; }
+  function showPicture(dataUrl) {
+    el('cPicImg').src = dataUrl; el('cPic').style.display = 'flex';
+    el('cPicT').textContent = T('Press and hold the picture → Save / Download image', 'फ़ोटो को दबाकर रखो → Save / Download image');
+    el('cPicS').textContent = T('Then open Instagram → Your Story → pick it → add a 🔗 Link sticker: ' + SITE, 'फिर Instagram → Your Story → फ़ोटो चुनो → 🔗 Link स्टिकर: ' + SITE);
+    const c = el('cPicChrome'); c.style.display = inApp && android ? '' : 'none'; c.textContent = T('🌐 Open in Chrome → share to Story in 1 tap', '🌐 Chrome में खोलो → 1 टैप में स्टोरी');
+    const a = el('cPicDl'); a.href = dataUrl; a.download = 'kawaii-cafe-ball-smash.png'; a.textContent = T('⬇️ Download picture', '⬇️ फ़ोटो डाउनलोड'); a.style.display = inApp ? 'none' : '';
+    el('cPicX').textContent = T('Close', 'बंद करो');
+  }
   async function shareStory() {
-    const c = cardImage(); const blob = await new Promise(r => c.toBlob(r, 'image/png')); if (!blob) return;
+    const c = cardImage(); try { ctx.missionTick && ctx.missionTick('share'); } catch (e) { }
+    if (inApp) { showPicture(c.toDataURL('image/png')); return; }
+    const blob = await new Promise(r => c.toBlob(r, 'image/png')); if (!blob) return;
     const file = new File([blob], 'kawaii-cafe-ball-smash.png', { type: 'image/png' });
-    try { ctx.missionTick && ctx.missionTick('share'); } catch (e) { }
     try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); toast(T('Pick Instagram → Story, then add a 🔗 Link sticker: ' + SITE, 'Instagram → Story चुनो, फिर 🔗 Link स्टिकर: ' + SITE)); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    toast(T('📸 Picture saved! Open Instagram → Your Story → pick it', '📸 फ़ोटो सेव! Instagram → Your Story → इसे चुनो'));
+    showPicture(c.toDataURL('image/png')); // computer or old phone: show it with a download button
   }
   async function shareDare() {
     const lv = won ? level : Math.max(1, level - 1), url = `https://${SITE}/?game=ballsmash&lv=${lv}` + (me() ? '&by=' + encodeURIComponent(me()) : '');
@@ -444,7 +459,7 @@ export function createCafe(ctx) {
   el('cBack').onclick = close; el('cMenu').onclick = () => showScreen('hub');
   el('cMain').onclick = () => startLevel(won ? level + 1 : level);
   el('cMore').onclick = () => { if (extraUsed) return; ctx.showRewarded && ctx.showRewarded(() => { if (extraUsed) return; extraUsed = true; ballsLeft += 5; hud(); el('cEnd').style.display = 'none'; phase = 'play'; idleT = 0; lastShot = t; }); };
-  el('cStory').onclick = shareStory; el('cDare').onclick = shareDare;
+  el('cStory').onclick = shareStory; el('cPicX').onclick = () => { el('cPic').style.display = 'none'; }; el('cPicChrome').onclick = () => { location.href = chromeLink(); }; el('cDare').onclick = shareDare;
   addEventListener('resize', () => { if (isOpen && phase !== 'off' && built) { const { d } = design(level); fitCamera(Math.max(...d.art.map(r => r.length)) * S, d.art.length * S); } });
   addEventListener('keydown', e => { if (!isOpen) return; if (e.code === 'Escape') { if (screen === 'game') showScreen('hub'); else close(); } });
 
