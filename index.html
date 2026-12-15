@@ -20,6 +20,37 @@
     history.replaceState(null, '', location.pathname + location.search + (oh ? '#' + oh : ''));
   }
 } catch (e) { } })();
+/* Instagram / Facebook open links in their own small browser, where saving pictures, sharing and ads work badly.
+   On Android we reopen the same link in Chrome straight away, carrying the player's saved progress with it
+   (the two browsers keep separate saves). On iPhone a website can't switch browsers, so we show a tip instead. */
+(function () { try {
+  var ua = navigator.userAgent || '', q = new URLSearchParams(location.search);
+  // arriving in Chrome with progress carried from Instagram's browser: keep whichever save has more coins
+  if (q.has('kmcsave')) {
+    try { var d = JSON.parse(decodeURIComponent(atob(q.get('kmcsave')))), mine = JSON.parse(localStorage.getItem('pinky_econ') || 'null'), theirs = JSON.parse(d.pinky_econ || 'null');
+      if (!mine || (theirs && (theirs.coins || 0) > (mine.coins || 0))) for (var k in d) localStorage.setItem(k, d[k]); } catch (e) { }
+    q.delete('kmcsave'); var qs = q.toString(); history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
+  }
+  window.__inApp = /Instagram|FBAN|FBAV|FB_IAB|FBIOS/i.test(ua) ? (/Android/i.test(ua) ? 'android' : 'ios') : '';
+  if (window.__inApp !== 'android' || q.has('noch')) return;
+  var dat = {}; for (var i = 0; i < localStorage.length; i++) { var key = localStorage.key(i); if (key !== 'kawai_seen' && !/^(v_|played_)/.test(key)) dat[key] = localStorage.getItem(key); }
+  var pack = btoa(encodeURIComponent(JSON.stringify(dat))); if (pack.length > 30000) pack = btoa(encodeURIComponent(JSON.stringify({ pinky_econ: dat.pinky_econ || '{}', city_settings: dat.city_settings || '{}' })));
+  var q2 = new URLSearchParams(location.search); if (Object.keys(dat).length) q2.set('kmcsave', pack);
+  var path = location.host + location.pathname + '?' + q2.toString() + location.hash;
+  var back = new URLSearchParams(location.search); back.set('noch', '1');
+  window.__chromeUrl = 'intent://' + path.replace(/#.*$/, '') + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(location.origin + location.pathname + '?' + back.toString()) + ';end';
+  if (sessionStorage.getItem('kmc_ch') !== '1') { sessionStorage.setItem('kmc_ch', '1'); location.href = window.__chromeUrl; }
+} catch (e) { } })();
+/* if we are still inside Instagram's browser, offer a small "Open in Chrome" bar (Android) or a tip (iPhone) */
+addEventListener('DOMContentLoaded', function () { try {
+  if (!window.__inApp) return; var b = document.createElement('div'); b.id = 'chromeBar';
+  b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(66px + env(safe-area-inset-bottom));z-index:9999;white-space:nowrap;background:linear-gradient(45deg,#ff5fa8,#9b5cff);color:#fff;font:800 14px Baloo 2,system-ui,sans-serif;border-radius:999px;padding:8px 14px 8px 16px;box-shadow:0 6px 18px rgba(120,0,90,.35);display:flex;gap:10px;align-items:center;max-width:94vw';
+  b.innerHTML = window.__inApp === 'android' ? '<span>🌐 Play better in Chrome</span><button style="border:0;border-radius:999px;background:#fff;color:#e0328a;font:800 14px inherit;padding:5px 12px">Open</button><b style="cursor:pointer;opacity:.85">✕</b>' : '<span>🌐 Best game: ••• → Open in browser</span><b style="cursor:pointer;opacity:.85">✕</b>';
+  document.body.appendChild(b);
+  var o = b.querySelector('button'); if (o) o.onclick = function () { location.href = window.__chromeUrl; };
+  b.querySelector('b').onclick = function () { b.remove(); };
+  setTimeout(function () { if (b.parentNode) b.style.opacity = '.92'; }, 100);
+} catch (e) { } });
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Kawaii Mall City</title>
@@ -3699,7 +3730,7 @@ const CAFE = { api: null, loading: null };
 async function openCafe(game) {
   try {
     if (RUSH.on) RUSH.leave();
-    if (!CAFE.api) { if (!CAFE.loading) { toast('☕ Opening the Game Café…'); CAFE.loading = import('./cafe/cafe.js?v=4'); } const m = await CAFE.loading;
+    if (!CAFE.api) { if (!CAFE.loading) { toast('☕ Opening the Game Café…'); CAFE.loading = import('./cafe/cafe.js?v=5'); } const m = await CAFE.loading;
       CAFE.api = m.createCafe({ renderer, T, ECON, earn, saveEcon, SND, initSound, showRewarded, pga, afterBreak, closeSheets, missionTick: k => { try { missionTick(k); } catch (e) { } }, openRush: () => RUSH.open(), onClose: () => { try { updateWallet(); } catch (e) { } } }); }
     CAFE.api.open(game);
   } catch (e) { console.error(e); CAFE.loading = null; window.__cafeOn = false; document.body.classList.remove('cafeing'); toast('😢 The café could not open — check your internet and try again'); }

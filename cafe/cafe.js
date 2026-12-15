@@ -630,7 +630,7 @@ export function createCafe(ctx) {
   }
   // Instagram / Facebook's own in-app browser can't save files or open the share menu with a picture
   const UA = navigator.userAgent || '', inApp = /Instagram|FBAN|FBAV|FB_IAB|FBIOS|Line\//i.test(UA), android = /Android/i.test(UA);
-  function chromeLink() { const u = new URL(location.href); u.search = '?game=' + (cur === 'dr' ? 'drift' : cur === 'st' ? 'jellystack' : 'ballsmash'); u.hash = ''; return 'intent://' + u.host + u.pathname + u.search + '#Intent;scheme=https;package=com.android.chrome;end'; }
+  function chromeLink() { const u = new URL(location.href); u.search = '?game=' + (cur === 'dr' ? 'drift' : cur === 'st' ? 'jellystack' : 'ballsmash'); u.hash = ''; let save = ''; try { const d = { pinky_econ: localStorage.getItem('pinky_econ') || '{}' }; save = '&kmcsave=' + encodeURIComponent(btoa(encodeURIComponent(JSON.stringify(d)))); } catch (e) { } return 'intent://' + u.host + u.pathname + u.search + save + '#Intent;scheme=https;package=com.android.chrome;end'; }
   function showPicture(dataUrl) {
     el('cPicImg').src = dataUrl; el('cPic').style.display = 'flex';
     el('cPicT').textContent = T('Press and hold the picture → Save / Download image', 'फ़ोटो को दबाकर रखो → Save / Download image');
