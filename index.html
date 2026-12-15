@@ -3686,7 +3686,7 @@ const STORES_JSON = fetch('stores.json').then(r => r.json());
     if (cs > 0 && cs < 1e6) { R.ch = { s: cs, by: (q.get('by') || '').replace(/[^\w.]/g, '').slice(0, 30) }; }
     const b = document.getElementById('bRush'); if (b) b.onclick = open;
     if ((location.hash || '').startsWith('#s-') || q.has('city')) { bootFn(); return; }
-    if (q.has('cafe') || q.get('game') === 'ballsmash') { bootFn(); openCafe(q.get('game')); return; } // a friend's challenge link opens the Game Café straight away
+    if (q.has('cafe') || q.get('game') === 'ballsmash' || q.get('game') === 'jellystack') { bootFn(); openCafe(q.get('game')); return; } // a friend's challenge link opens the Game Café straight away
     try { open(); } catch (e) { console.error(e); document.body.classList.remove('rushing'); R.on = false; bootFn(); return; }
     if (R.ch) { const c = el('rCh'); c.style.display = 'block'; c.textContent = T('🏆 Beat ', '🏆 हराओ: ') + (R.ch.by ? '@' + R.ch.by + T('’s ', ' का ') : '') + fmt(R.ch.s) + '!'; }
     if (ECON.rushPlays || ECON.me) setTimeout(bootFn, 600); // people who have played before get the city loading straight away; first-timers get a smooth first round
@@ -3699,7 +3699,7 @@ const CAFE = { api: null, loading: null };
 async function openCafe(game) {
   try {
     if (RUSH.on) RUSH.leave();
-    if (!CAFE.api) { if (!CAFE.loading) { toast('☕ Opening the Game Café…'); CAFE.loading = import('./cafe/cafe.js?v=2'); } const m = await CAFE.loading;
+    if (!CAFE.api) { if (!CAFE.loading) { toast('☕ Opening the Game Café…'); CAFE.loading = import('./cafe/cafe.js?v=3'); } const m = await CAFE.loading;
       CAFE.api = m.createCafe({ renderer, T, ECON, earn, saveEcon, SND, initSound, showRewarded, pga, afterBreak, closeSheets, missionTick: k => { try { missionTick(k); } catch (e) { } }, openRush: () => RUSH.open(), onClose: () => { try { updateWallet(); } catch (e) { } } }); }
     CAFE.api.open(game);
   } catch (e) { console.error(e); CAFE.loading = null; window.__cafeOn = false; document.body.classList.remove('cafeing'); toast('😢 The café could not open — check your internet and try again'); }

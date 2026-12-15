@@ -41,7 +41,7 @@ export function createCafe(ctx) {
 
   /* ---------- challenge from a friend's link ---------- */
   const q = new URLSearchParams(location.search);
-  let CH = null; { const lv = parseInt(q.get('lv'), 10); if (q.get('game') === 'ballsmash' && lv > 0 && lv < 10000) CH = { lv, by: (q.get('by') || '').replace(/[^\w.]/g, '').slice(0, 30) }; }
+  let CH = null; { const g = q.get('game'), lv = parseInt(q.get(g === 'jellystack' ? 'sc' : 'lv'), 10); if ((g === 'ballsmash' || g === 'jellystack') && lv > 0 && lv < 10000) CH = { g, lv, by: (q.get('by') || '').replace(/[^\w.]/g, '').slice(0, 30) }; }
 
   /* ---------- UI ---------- */
   const css = document.createElement('style'); css.textContent = `
@@ -347,7 +347,7 @@ export function createCafe(ctx) {
     el('cEt').textContent = won ? T('LEVEL ' + level + ' CLEARED! 🎉', 'लेवल ' + level + ' पूरा! 🎉') : T('Out of candy balls! 🍬', 'कैंडी बॉल ख़त्म! 🍬');
     el('cNum').textContent = won ? fmt(score) : Math.round(100 * off / total) + '%';
     el('cEs').textContent = won ? T('score', 'स्कोर') : T(`smashed ${off} of ${total} toys`, `${total} में से ${off} खिलौने गिराए`);
-    const beat = won && CH && level > CH.lv ? T(' • You beat ', ' • आपने हराया ') + (CH.by ? '@' + CH.by : T('your friend', 'दोस्त को')) + '! 🏆' : '';
+    const beat = won && CH && CH.g === 'ballsmash' && level > CH.lv ? T(' • You beat ', ' • आपने हराया ') + (CH.by ? '@' + CH.by : T('your friend', 'दोस्त को')) + '! 🏆' : '';
     el('cCo').textContent = won ? (gotCoins > 0 ? '🪙 +' + gotCoins + T(' coins', ' कॉइन') : T('☕ Today’s café coins done — play for fun!', '☕ आज के कैफ़े कॉइन पूरे — मज़े के लिए खेलो!')) + beat : '';
     el('cMain').textContent = won ? T('▶ NEXT LEVEL', '▶ अगला लेवल') : T('↻ TRY AGAIN', '↻ फिर से');
     el('cMore').style.display = !won && !extraUsed ? '' : 'none'; el('cMore').textContent = T('🎬 +5 balls & keep going', '🎬 +5 बॉल, खेल जारी');
@@ -363,8 +363,124 @@ export function createCafe(ctx) {
     big(T('SMASH! 🍬', 'स्मैश! 🍬'));
   }
   function playBallSmash(n) {
-    if (!built) build(); showScreen('game'); lastT = performance.now(); cancelAnimationFrame(raf); phase = 'play';
+    cur = 'bs'; SK.phase = 'off'; cancelAnimationFrame(SK.raf); el('cBar').parentNode.style.display = ''; if (!built) build(); showScreen('game'); lastT = performance.now(); cancelAnimationFrame(raf); phase = 'play';
     startLevel(n || E.bsLevel || 1); raf = requestAnimationFrame(frameB);
+  }
+
+  /* ================= 🍮 JELLY STACK =================
+     Cake and jelly layers slide in; tap to drop. Whatever hangs over the edge gets sliced off and falls.
+     Land it perfectly and the layer wobbles happily; 3 perfects in a row make the tower wider again. */
+  const SK = { built: false, scene: null, cam: null, layers: [], bits: [], cur: null, axis: 'x', dir: 1, speed: 3.2, hgt: 0.55, n: 0, combo: 0, best: 0, phase: 'off', camY: 0, raf: 0, t: 0, over: false, coins: 0, wob: [] };
+  const STACK_COLS = ['#ff8fc1', '#ffb36b', '#ffe066', '#8fe3c3', '#7fc8ff', '#b79bff', '#ff9ec7', '#ffd1e8'];
+  let cur = 'bs';
+  function stackBuild() {
+    SK.built = true; const s = SK.scene = new THREE.Scene();
+    s.background = canvasTex(4, 256, (g, w, h) => { const grd = g.createLinearGradient(0, 0, 0, h); grd.addColorStop(0, '#b7a2ff'); grd.addColorStop(0.5, '#ffc9e3'); grd.addColorStop(1, '#ffe9d1'); g.fillStyle = grd; g.fillRect(0, 0, w, h); });
+    SK.cam = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.1, 300);
+    s.add(new THREE.HemisphereLight(0xffffff, 0xffc2e0, 1.3)); const sun = new THREE.DirectionalLight(0xfff4e8, 1.5); sun.position.set(-6, 12, 9); s.add(sun); SK.sun = sun; s.add(sun.target);
+    const plate = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 3.2, 0.3, 48), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.4 })); plate.position.y = -0.15 - 2.2; s.add(plate);
+    const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 1.4, 6, 24), new THREE.MeshStandardMaterial({ color: '#ff9ec7', roughness: 0.4 })); stand.position.y = -5.5; s.add(stand);
+    SK.geo = new RoundedBoxGeometry(1, 1, 1, 2, 0.06);
+    SK.face = new THREE.MeshBasicMaterial({ map: decals.j, transparent: true, depthWrite: false }); SK.faceG = new THREE.PlaneGeometry(1, 1);
+    SK.sprinkle = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.03, 0.12, 2, 6), new THREE.MeshStandardMaterial({ color: '#ffffff' }), 600); SK.sprinkle.count = 0; s.add(SK.sprinkle); SK.spN = 0;
+    for (let i = 0; i < 30; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: starTex, transparent: true, depthWrite: false })); sp.visible = false; s.add(sp); SK.bits.push({ sp, v: new THREE.Vector3(), life: 0, star: true }); }
+  }
+  const layerMat = i => { const c = new THREE.Color(STACK_COLS[i % STACK_COLS.length]); return new THREE.MeshStandardMaterial({ color: c, roughness: 0.35, emissive: c, emissiveIntensity: 0.06 }); };
+  function slab(w, d, y, i) {
+    const m = new THREE.Mesh(SK.geo, layerMat(i)); m.scale.set(w, SK.hgt, d); m.position.y = y; SK.scene.add(m);
+    const f = new THREE.Mesh(SK.faceG, SK.face); f.position.z = 0.501; m.add(f); m.userData.face = f; fixFace(m); return m;
+  }
+  function fixFace(m) { const f = m.userData.face; if (!f) return; f.scale.set(1.1 / m.scale.x, 1.1, 1); f.visible = m.scale.x > 1.1; }
+  function stackReset() {
+    for (const l of SK.layers) SK.scene.remove(l.m); for (const b of SK.bits) if (!b.star) SK.scene.remove(b.sp); SK.bits = SK.bits.filter(b => b.star);
+    SK.layers = []; SK.n = 0; SK.combo = 0; SK.speed = 3.2; SK.over = false; SK.camY = 0; SK.spN = 0; SK.sprinkle.count = 0; SK.wob = [];
+    // a big cake base: 4 fixed layers
+    for (let i = 0; i < 4; i++) { const m = slab(3, 3, -2.2 + SK.hgt / 2 + i * SK.hgt, i + 4); if (i < 3) m.userData.face.visible = false; SK.layers.push({ m, x: 0, z: 0, w: 3, d: 3, y: m.position.y }); }
+    SK.top = SK.layers[SK.layers.length - 1]; spawnLayer();
+  }
+  function spawnLayer() {
+    const p = SK.top, y = p.y + SK.hgt; SK.axis = SK.n % 2 ? 'z' : 'x'; SK.dir = 1;
+    const m = slab(p.w, p.d, y, SK.n);
+    const L = { m, x: p.x, z: p.z, w: p.w, d: p.d, y }; if (SK.axis === "x") L.x = p.x - 3.9; else L.z = p.z - 3.9; m.position.set(L.x, y, L.z); SK.cur = L;
+  }
+  function stackDrop() {
+    if (SK.phase !== 'play' || !SK.cur) return; const c = SK.cur, p = SK.top, ax = SK.axis, size = ax === 'x' ? 'w' : 'd';
+    el('cHand').style.display = 'none';
+    let delta = c[ax] - p[ax]; const over = Math.abs(delta), keep = c[size] - over;
+    if (keep <= 0.02) { // missed completely: it tumbles off
+      fallBit(c.m, ax, Math.sign(delta) || 1); SK.cur = null; return stackOver();
+    }
+    if (over < 0.12) { // PERFECT
+      c[ax] = p[ax]; SK.combo++; sPop(Math.min(12, SK.combo * 2)); buzz(15); sparkRing(c);
+      if (SK.combo >= 3) { c[size] = Math.min(3, c[size] + 0.25); }
+      big(SK.combo >= 2 ? T('PERFECT x', 'परफ़ेक्ट x') + SK.combo + '! ✨' : T('PERFECT! ✨', 'परफ़ेक्ट! ✨'));
+    } else {
+      SK.combo = 0; sHit(6);
+      // slice: the hanging piece falls
+      const cutW = over, sgn = Math.sign(delta), cutPos = c[ax] + sgn * (keep / 2);
+      const bit = new THREE.Mesh(SK.geo, c.m.material); const sc = { x: c.w, z: c.d }; sc[ax] = cutW; bit.scale.set(sc.x, SK.hgt, sc.z);
+      bit.position.set(c.x, c.y, c.z); bit.position[ax] = cutPos; SK.scene.add(bit); fallBit(bit, ax, sgn);
+      c[size] = keep; c[ax] = p[ax] + delta / 2;
+    }
+    c.m.scale.set(c.w, SK.hgt, c.d); c.m.position.set(c.x, c.y, c.z); fixFace(c.m); SK.wob.push({ m: c.m, t: 0 });
+    if (SK.top.m.userData.face) SK.top.m.userData.face.visible = false;
+    sprinkles(c); SK.layers.push(c); SK.top = c; SK.n++; SK.speed = Math.min(8.5, 3.2 + SK.n * 0.12);
+    hudStack(); if (SK.n % 10 === 0) big('🎂 ' + SK.n + '!');
+    spawnLayer();
+  }
+  function fallBit(mesh, ax, sgn) { SK.bits.push({ sp: mesh, v: new THREE.Vector3(ax === 'x' ? sgn * 2 : 0, 1, ax === 'z' ? sgn * 2 : 0), spin: new THREE.Vector3(ax === 'z' ? sgn * 3 : 0, 0, ax === 'x' ? -sgn * 3 : 0), life: 3, star: false }); }
+  function sparkRing(c) { for (let i = 0; i < 10; i++) { const b = SK.bits.find(q => q.star && q.life <= 0); if (!b) return; const a = i / 10 * Math.PI * 2; b.life = 0.7; b.sp.visible = true; b.sp.position.set(c.x + Math.cos(a) * c.w * 0.6, c.y + 0.3, c.z + Math.sin(a) * c.d * 0.6); b.v.set(Math.cos(a) * 3, 3, Math.sin(a) * 3); b.sp.scale.setScalar(0.5); } }
+  function sprinkles(c) {
+    const D = new THREE.Object3D(), col = new THREE.Color();
+    for (let i = 0; i < 6 && SK.spN < 600; i++) { D.position.set(c.x + rnd(-0.45, 0.45) * c.w, c.y + SK.hgt / 2 + 0.02, c.z + rnd(-0.45, 0.45) * c.d); D.rotation.set(Math.PI / 2, 0, rnd(0, 6.3)); D.updateMatrix(); SK.sprinkle.setMatrixAt(SK.spN, D.matrix); SK.sprinkle.setColorAt(SK.spN, col.set(STACK_COLS[(i * 3 + SK.n) % STACK_COLS.length]).offsetHSL(0, 0, -0.08)); SK.spN++; }
+    SK.sprinkle.count = SK.spN; SK.sprinkle.instanceMatrix.needsUpdate = true; if (SK.sprinkle.instanceColor) SK.sprinkle.instanceColor.needsUpdate = true;
+  }
+  function hudStack() { el('cBalls').innerHTML = '🍮 ' + SK.n + '<small>' + T('HEIGHT', 'ऊँचाई') + '</small>'; el('cLv').innerHTML = 'JELLY STACK<small>' + T('best ', 'बेस्ट ') + (E.stBest || 0) + '</small>'; }
+  function stackFit() { const portrait = innerHeight > innerWidth; SK.cam.aspect = innerWidth / innerHeight; SK.cam.fov = portrait ? 52 : 38; SK.cam.updateProjectionMatrix(); }
+  function frameS(now) {
+    if (SK.phase === 'off') return; SK.raf = requestAnimationFrame(frameS);
+    const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now; SK.t += dt;
+    const c = SK.cur;
+    if (c && SK.phase === 'play') { c[SK.axis] += SK.dir * SK.speed * dt; const A = SK.top[SK.axis] + 3.9; if (c[SK.axis] > A) { c[SK.axis] = A; SK.dir = -1; } if (c[SK.axis] < SK.top[SK.axis] - 3.9) { c[SK.axis] = SK.top[SK.axis] - 3.9; SK.dir = 1; } c.m.position.set(c.x, c.y, c.z); c.m.position.y = c.y + Math.sin(SK.t * 6) * 0.03; }
+    if (c && SK.phase === 'title') { c.m.position.y = c.y + Math.sin(SK.t * 3) * 0.08; }
+    for (const w of SK.wob) { w.t += dt; const k = Math.exp(-w.t * 6) * Math.sin(w.t * 30) * 0.12; w.m.scale.y = SK.hgt * (1 - k); } SK.wob = SK.wob.filter(w => w.t < 1);
+    for (let i = SK.bits.length - 1; i >= 0; i--) { const b = SK.bits[i]; if (b.life <= 0) continue; b.life -= dt;
+      if (b.star) { b.v.y -= 9 * dt; b.sp.position.addScaledVector(b.v, dt); b.sp.material.opacity = Math.min(1, b.life * 2); if (b.life <= 0) b.sp.visible = false; }
+      else { b.v.y -= 20 * dt; b.sp.position.addScaledVector(b.v, dt); b.sp.rotation.x += b.spin.x * dt; b.sp.rotation.z += b.spin.z * dt; if (b.life <= 0) { SK.scene.remove(b.sp); SK.bits.splice(i, 1); } } }
+    const top = SK.top ? SK.top.y : 0, target = SK.phase === 'end' ? top * 0.5 : top; SK.camY += (target - SK.camY) * Math.min(1, dt * (SK.phase === 'end' ? 1.5 : 4));
+    const back = SK.phase === 'end' ? 15 + Math.max(0, top) * 0.9 : 15;
+    SK.cam.position.set(back * 0.72, SK.camY + 8.5 + (SK.phase === 'end' ? top * 0.2 : 0), back * 0.72); SK.cam.lookAt(0, SK.camY - (SK.phase === 'end' ? 0 : 1.2), 0);
+    SK.sun.position.set(-6, SK.camY + 12, 9); SK.sun.target.position.set(0, SK.camY, 0);
+    renderer.render(SK.scene, SK.cam);
+  }
+  function stackOver() {
+    SK.phase = 'end'; won = SK.n > 0; sLose(); buzz([30, 30, 60]);
+    const nb = SK.n > (E.stBest || 0); E.stBest = Math.max(E.stBest || 0, SK.n); E.stPlays = (E.stPlays || 0) + 1;
+    const left = todayLeft(); SK.coins = SK.n >= 5 ? Math.min(left, Math.min(50, Math.round(SK.n * 1.2))) : 0;
+    if (SK.coins > 0) { E.cafeToday = (E.cafeToday || 0) + SK.coins; ctx.earn(SK.coins); } else ctx.saveEcon && ctx.saveEcon(true);
+    try { ctx.missionTick && ctx.missionTick('cafe'); } catch (e) { }
+    setTimeout(() => showEndStack(nb), 1100);
+  }
+  function showEndStack(nb) {
+    if (SK.phase !== 'end' || cur !== 'st') return;
+    el('cEnd').style.display = 'flex'; const stars = SK.n >= 40 ? 3 : SK.n >= 20 ? 2 : SK.n >= 8 ? 1 : 0;
+    el('cStars').style.display = ''; [...el('cStars').children].forEach((s, i) => { s.classList.remove('on'); if (i < stars) setTimeout(() => { s.classList.add('on'); beep(660 * Math.pow(2, i * 4 / 12), 0, 0.2, 'triangle', 0.14); }, 300 + i * 250); });
+    el('cEt').textContent = nb && SK.n > 0 ? T('🎉 NEW BEST TOWER!', '🎉 नया बेस्ट टावर!') : T('Tower done! 🍮', 'टावर पूरा! 🍮');
+    el('cNum').textContent = SK.n; el('cEs').textContent = T('layers high • best ', 'लेयर ऊँचा • बेस्ट ') + (E.stBest || 0);
+    const beat = CH && CH.g === 'jellystack' && SK.n > CH.lv ? T(' • You beat ', ' • आपने हराया ') + (CH.by ? '@' + CH.by : T('your friend', 'दोस्त को')) + '! 🏆' : '';
+    el('cCo').textContent = (SK.coins > 0 ? '🪙 +' + SK.coins + T(' coins', ' कॉइन') : SK.n < 5 ? T('Stack 5+ layers to earn coins', '5+ लेयर पर कॉइन मिलेंगे') : T('☕ Today’s café coins done — play for fun!', '☕ आज के कैफ़े कॉइन पूरे — मज़े के लिए खेलो!')) + beat;
+    el('cMain').textContent = T('↻ PLAY AGAIN', '↻ फिर से खेलो'); el('cMore').style.display = 'none';
+    el('cStory').textContent = T('📸 Instagram Story', '📸 Instagram स्टोरी'); el('cDare').textContent = T('🏆 Challenge a friend', '🏆 दोस्त को चैलेंज');
+    el('cTip').textContent = T('Story tip: add a 🔗 Link sticker with ' + SITE, 'स्टोरी टिप: 🔗 Link स्टिकर में ' + SITE + ' डालो'); el('cMenu').textContent = T('☕ Café menu', '☕ कैफ़े मेन्यू');
+    try { ctx.afterBreak && ctx.afterBreak(); } catch (e) { }
+  }
+  function stackStart() {
+    el('cEnd').style.display = 'none'; stackReset(); SK.phase = 'play'; SK.t = 0; hudStack(); el('cBar').parentNode.style.display = 'none';
+    el('cHand').style.display = (E.stPlays || 0) === 0 ? 'block' : 'none'; el('cHandT').textContent = T('Tap to drop the layer!', 'लेयर गिराने के लिए टैप करो!'); big(T('STACK! 🍮', 'स्टैक! 🍮'));
+  }
+  function playStack() {
+    cur = 'st'; phase = 'off'; cancelAnimationFrame(raf); if (!SK.built) stackBuild(); stackFit(); showScreen('game'); lastT = performance.now(); cancelAnimationFrame(SK.raf);
+    stackStart(); SK.raf = requestAnimationFrame(frameS);
   }
 
   /* ---------- sharing: Instagram Story image + challenge link ---------- */
@@ -376,13 +492,14 @@ export function createCafe(ctx) {
     const text = (s, x, y, size, color, sh, w = 800) => { g.font = font(w, size); g.textAlign = 'center'; if (sh) { g.fillStyle = sh; g.fillText(s, x, y + size * 0.09); } g.fillStyle = color; g.fillText(s, x, y); };
     const rr = (x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
     text('KAWAII GAME CAFÉ', 540, 190, 104, '#ffffff', '#e0328a');
-    text('🍬 BALL SMASH 💥', 540, 300, 76, '#fff06a', '#ff7a00');
+    text(cur === 'st' ? '🍮 JELLY STACK 🍓' : '🍬 BALL SMASH 💥', 540, 300, 76, '#fff06a', '#ff7a00');
     // snapshot of the game
-    try { renderer.render(scene, cam); const src = renderer.domElement, sw = src.width, sh = src.height, side = Math.min(sw, sh * 0.82), sx = (sw - side) / 2, sy = Math.max(0, (sh - side) / 2 - sh * 0.04);
+    try { if (cur === 'st') renderer.render(SK.scene, SK.cam); else renderer.render(scene, cam); const src = renderer.domElement, sw = src.width, sh = src.height, side = Math.min(sw, sh * 0.82), sx = (sw - side) / 2, sy = Math.max(0, (sh - side) / 2 - sh * 0.04);
       g.save(); rr(110, 370, 860, 860, 60); g.fillStyle = '#fff'; g.shadowColor = 'rgba(160,0,90,.35)'; g.shadowBlur = 40; g.fill(); g.restore();
       g.save(); rr(130, 390, 820, 820, 46); g.clip(); g.drawImage(src, sx, sy, side, side, 130, 390, 820, 820); g.restore(); } catch (e) { }
     g.save(); rr(140, 1270, 800, 300, 50); g.fillStyle = '#ffffff'; g.fill(); g.restore();
-    if (won) { text(T('LEVEL ', 'लेवल ') + level + T(' CLEARED!', ' पूरा!'), 540, 1370, 82, '#e0328a'); text(T('Score ', 'स्कोर ') + fmt(score) + '  ' + '⭐'.repeat([...el('cStars').children].filter(s => s.classList.contains('on')).length || 1), 540, 1460, 58, '#3a1030', null, 700); }
+    if (cur === 'st') { text(T('My tower: ', 'मेरा टावर: ') + SK.n + T(' layers!', ' लेयर!'), 540, 1380, 76, '#e0328a'); text(T('Best ', 'बेस्ट ') + (E.stBest || 0) + ' 🍮', 540, 1460, 58, '#3a1030', null, 700); }
+    else if (won) { text(T('LEVEL ', 'लेवल ') + level + T(' CLEARED!', ' पूरा!'), 540, 1370, 82, '#e0328a'); text(T('Score ', 'स्कोर ') + fmt(score) + '  ' + '⭐'.repeat([...el('cStars').children].filter(s => s.classList.contains('on')).length || 1), 540, 1460, 58, '#3a1030', null, 700); }
     else { text(T('I smashed ', 'मैंने गिराए ') + off + '/' + total + T(' toys!', ' खिलौने!'), 540, 1380, 70, '#e0328a'); text(T('Level ', 'लेवल ') + level, 540, 1460, 58, '#3a1030', null, 700); }
     if (me()) text('@' + me(), 540, 1535, 46, '#8a3a6a', null, 700);
     text(T('Can you beat me? 🏆', 'क्या तुम मुझे हरा सकते हो? 🏆'), 540, 1680, 70, '#ffffff', '#e0328a');
@@ -392,7 +509,7 @@ export function createCafe(ctx) {
   }
   // Instagram / Facebook's own in-app browser can't save files or open the share menu with a picture
   const UA = navigator.userAgent || '', inApp = /Instagram|FBAN|FBAV|FB_IAB|FBIOS|Line\//i.test(UA), android = /Android/i.test(UA);
-  function chromeLink() { const u = new URL(location.href); u.search = '?game=ballsmash'; u.hash = ''; return 'intent://' + u.host + u.pathname + u.search + '#Intent;scheme=https;package=com.android.chrome;end'; }
+  function chromeLink() { const u = new URL(location.href); u.search = '?game=' + (cur === 'st' ? 'jellystack' : 'ballsmash'); u.hash = ''; return 'intent://' + u.host + u.pathname + u.search + '#Intent;scheme=https;package=com.android.chrome;end'; }
   function showPicture(dataUrl) {
     el('cPicImg').src = dataUrl; el('cPic').style.display = 'flex';
     el('cPicT').textContent = T('Press and hold the picture → Save / Download image', 'फ़ोटो को दबाकर रखो → Save / Download image');
@@ -410,6 +527,7 @@ export function createCafe(ctx) {
     showPicture(c.toDataURL('image/png')); // computer or old phone: show it with a download button
   }
   async function shareDare() {
+    if (cur === 'st') { const url = `https://${SITE}/?game=jellystack&sc=${SK.n}` + (me() ? '&by=' + encodeURIComponent(me()) : ''), text = T(`I stacked ${SK.n} jelly layers in Kawaii Jelly Stack 🍮 Can you go higher?`, `मैंने Kawaii Jelly Stack में ${SK.n} लेयर जमाई 🍮 क्या तुम ऊँचा जा सकते हो?`); try { ctx.missionTick && ctx.missionTick('share'); } catch (e) { } try { if (navigator.share) { await navigator.share({ text, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; } try { await navigator.clipboard.writeText(text + ' ' + url); toast(T('✅ Link copied — paste it in an Instagram DM', '✅ लिंक कॉपी — Instagram DM में भेजो')); } catch (e) { prompt(T('Copy this link:', 'यह लिंक कॉपी करो:'), url); } return; }
     const lv = won ? level : Math.max(1, level - 1), url = `https://${SITE}/?game=ballsmash&lv=${lv}` + (me() ? '&by=' + encodeURIComponent(me()) : '');
     const text = T(`I reached level ${lv} in Kawaii Ball Smash 🍬💥 Can you beat me?`, `मैं Kawaii Ball Smash में लेवल ${lv} तक पहुँचा 🍬💥 क्या तुम मुझे हरा सकते हो?`);
     try { ctx.missionTick && ctx.missionTick('share'); } catch (e) { }
@@ -420,48 +538,49 @@ export function createCafe(ctx) {
   /* ---------- café menu ---------- */
   const GAMES = [
     { id: 'ballsmash', name: ['Ball Smash', 'बॉल स्मैश'], d: ['Smash towers of cute toys', 'प्यारे खिलौनों के टावर गिराओ'], art: '🧸🍬', bg: 'linear-gradient(135deg,#8fd8ff,#ffc9e3)', tag: ['NEW', 'नया'] },
+    { id: 'stack', name: ['Jelly Stack', 'जेली स्टैक'], d: ['Stack jellies sky-high', 'जेली ऊँची जमाओ'], art: '🍮🍓', bg: 'linear-gradient(135deg,#ffb3d1,#b79bff)', tag: ['NEW', 'नया'] },
     { id: 'rush', name: ['Sale Rush', 'सेल रश'], d: ['30-second cart smash', '30 सेकंड कार्ट स्मैश'], art: '🛒💥', bg: 'linear-gradient(135deg,#ff9ec7,#ffd34d)', tag: ['PLAY', 'खेलो'] },
     { id: 'drift', name: ['Kawaii Drift', 'कवाई ड्रिफ़्ट'], d: ['Race a cute car', 'प्यारी कार रेस'], art: '🚗🎀', bg: 'linear-gradient(135deg,#b79bff,#8fe3c3)', soon: 1 },
     { id: 'puzzle', name: ['Cute Puzzle', 'क्यूट पज़ल'], d: ['Match kawaii toys', 'कवाई खिलौने मिलाओ'], art: '🧩🐰', bg: 'linear-gradient(135deg,#ffd34d,#ff9ec7)', soon: 1 },
     { id: 'doodle', name: ['Doodle Draw', 'डूडल ड्रॉ'], d: ['Draw a line, save the teddy', 'लाइन बनाओ, टेडी बचाओ'], art: '✏️🧸', bg: 'linear-gradient(135deg,#8fe3c3,#7fc8ff)', soon: 1 },
-    { id: 'stack', name: ['Jelly Stack', 'जेली स्टैक'], d: ['Stack jellies sky-high', 'जेली ऊँची जमाओ'], art: '🍮🍓', bg: 'linear-gradient(135deg,#ffb3d1,#b79bff)', soon: 1 },
   ];
   function renderHub() {
     el('cBack').textContent = T('🏙️ City', '🏙️ शहर'); el('cWal').textContent = '🪙 ' + fmt(E.coins || 0);
     const left = todayLeft(), done = DAILY_CAP - left;
     el('cSub').textContent = T(`Play any game • earn coins • today ${done}/${DAILY_CAP} 🪙`, `कोई भी गेम खेलो • कॉइन कमाओ • आज ${done}/${DAILY_CAP} 🪙`);
     el('cMeter').style.width = (100 * done / DAILY_CAP) + '%';
-    const ch = el('cCh'); if (CH) { ch.style.display = 'block'; ch.textContent = '🏆 ' + (CH.by ? '@' + CH.by : T('Your friend', 'दोस्त')) + T(` reached Ball Smash level ${CH.lv} — beat it!`, ` Ball Smash में लेवल ${CH.lv} तक पहुँचा — उसे हराओ!`); } else ch.style.display = 'none';
-    el('cGrid').innerHTML = GAMES.map(g => `<button class="ccard${g.soon ? ' soon' : ''}" data-g="${g.id}"><span class="tag">${g.soon ? T('SOON', 'जल्द') : g.id === 'ballsmash' && (E.bsLevel || 1) > 1 ? T('LV ', 'लेवल ') + (E.bsLevel || 1) : T(g.tag[0], g.tag[1])}</span><div class="art" style="background:${g.bg}">${g.art}</div><b>${T(g.name[0], g.name[1])}</b><small>${T(g.d[0], g.d[1])}</small></button>`).join('');
+    const ch = el('cCh'); if (CH) { ch.style.display = 'block'; ch.textContent = '🏆 ' + (CH.by ? '@' + CH.by : T('Your friend', 'दोस्त')) + (CH.g === 'jellystack' ? T(` stacked ${CH.lv} jelly layers — go higher!`, ` ने ${CH.lv} जेली लेयर जमाई — और ऊँचा जाओ!`) : T(` reached Ball Smash level ${CH.lv} — beat it!`, ` Ball Smash में लेवल ${CH.lv} तक पहुँचा — उसे हराओ!`)); } else ch.style.display = 'none';
+    el('cGrid').innerHTML = GAMES.map(g => `<button class="ccard${g.soon ? ' soon' : ''}" data-g="${g.id}"><span class="tag">${g.soon ? T('SOON', 'जल्द') : g.id === 'stack' && (E.stBest || 0) > 0 ? T('BEST ', 'बेस्ट ') + E.stBest : g.id === 'ballsmash' && (E.bsLevel || 1) > 1 ? T('LV ', 'लेवल ') + (E.bsLevel || 1) : T(g.tag[0], g.tag[1])}</span><div class="art" style="background:${g.bg}">${g.art}</div><b>${T(g.name[0], g.name[1])}</b><small>${T(g.d[0], g.d[1])}</small></button>`).join('');
     el('cNote').textContent = T(`More games are coming! Comment the game you want next on ${PAGE} 💬`, `और गेम आ रहे हैं! अगला कौन सा गेम चाहिए, ${PAGE} पर कमेंट करो 💬`);
   }
   el('cGrid').addEventListener('click', e => {
     const b = e.target.closest('.ccard'); if (!b) return; const g = GAMES.find(x => x.id === b.dataset.g); beep(880, 1320, 0.08, 'triangle', 0.1);
     if (g.soon) { toast(T(`${g.name[0]} is coming soon! Tell us in the comments on ${PAGE} 💬`, `${g.name[1]} जल्द आ रहा है! ${PAGE} पर कमेंट करो 💬`)); return; }
     if (g.id === 'rush') { close(); ctx.openRush && ctx.openRush(); return; }
+    if (g.id === 'stack') return playStack();
     if (g.id === 'ballsmash') playBallSmash(CH && !(E.bsPlays > 0) ? 1 : (E.bsLevel || 1));
   });
 
-  function showScreen(s) { el('cHub').style.display = s === 'hub' ? 'block' : 'none'; el('cGame').style.display = s === 'game' ? 'block' : 'none'; if (s === 'hub') { phase = 'off'; cancelAnimationFrame(raf); renderHub(); } screen = s; }
+  function showScreen(s) { el('cHub').style.display = s === 'hub' ? 'block' : 'none'; el('cGame').style.display = s === 'game' ? 'block' : 'none'; if (s === 'hub') { phase = 'off'; cancelAnimationFrame(raf); SK.phase = 'off'; cancelAnimationFrame(SK.raf); el('cEnd').style.display = 'none'; renderHub(); } screen = s; }
   let screen = 'hub', isOpen = false;
   function open(game) {
     isOpen = true; window.__cafeOn = true; document.body.classList.add('cafeing'); try { ctx.closeSheets && ctx.closeSheets(); } catch (e) { }
-    if (game === 'ballsmash') playBallSmash(); else showScreen('hub');
+    if (game === 'ballsmash') playBallSmash(); else if (game === 'jellystack') playStack(); else showScreen('hub');
   }
   function close() {
-    isOpen = false; phase = 'off'; cancelAnimationFrame(raf); window.__cafeOn = false; document.body.classList.remove('cafeing'); el('pgCafe').style.display = 'none';
+    isOpen = false; phase = 'off'; cancelAnimationFrame(raf); SK.phase = 'off'; cancelAnimationFrame(SK.raf); window.__cafeOn = false; document.body.classList.remove('cafeing'); el('pgCafe').style.display = 'none';
     try { ctx.onClose && ctx.onClose(); } catch (e) { }
   }
 
   /* ---------- input ---------- */
-  el('cGame').addEventListener('pointerdown', e => { if (e.target.closest('button') || el('cEnd').style.display === 'flex') return; throwAt(e.clientX, e.clientY); });
+  el('cGame').addEventListener('pointerdown', e => { if (e.target.closest('button') || el('cEnd').style.display === 'flex') return; if (cur === 'st') stackDrop(); else throwAt(e.clientX, e.clientY); });
   el('cX').onclick = () => showScreen('hub');
   el('cBack').onclick = close; el('cMenu').onclick = () => showScreen('hub');
-  el('cMain').onclick = () => startLevel(won ? level + 1 : level);
+  el('cMain').onclick = () => { if (cur === 'st') { stackStart(); } else startLevel(won ? level + 1 : level); };
   el('cMore').onclick = () => { if (extraUsed) return; ctx.showRewarded && ctx.showRewarded(() => { if (extraUsed) return; extraUsed = true; ballsLeft += 5; hud(); el('cEnd').style.display = 'none'; phase = 'play'; idleT = 0; lastShot = t; }); };
   el('cStory').onclick = shareStory; el('cPicX').onclick = () => { el('cPic').style.display = 'none'; }; el('cPicChrome').onclick = () => { location.href = chromeLink(); }; el('cDare').onclick = shareDare;
-  addEventListener('resize', () => { if (isOpen && phase !== 'off' && built) { const { d } = design(level); fitCamera(Math.max(...d.art.map(r => r.length)) * S, d.art.length * S); } });
-  addEventListener('keydown', e => { if (!isOpen) return; if (e.code === 'Escape') { if (screen === 'game') showScreen('hub'); else close(); } });
+  addEventListener('resize', () => { if (isOpen && cur === 'st' && SK.built) stackFit(); if (isOpen && cur === 'bs' && phase !== 'off' && built) { const { d } = design(level); fitCamera(Math.max(...d.art.map(r => r.length)) * S, d.art.length * S); } });
+  addEventListener('keydown', e => { if (!isOpen) return; if ((e.code === 'Space' || e.code === 'Enter') && cur === 'st' && SK.phase === 'play') { e.preventDefault(); stackDrop(); return; } if (e.code === 'Escape') { if (screen === 'game') showScreen('hub'); else close(); } });
 
   // one banner at the bottom of the café menu and the score card — never while a ball is flying
   { const B = { asked: false, empty: false }; setInterval(() => {
@@ -471,7 +590,7 @@ export function createCafe(ctx) {
   }, 700); }
 
   const api = { open, close, get on() { return isOpen; }, challenge: CH };
-  window.__cafe = api; Object.defineProperty(api, 'state', { get: () => ({ phase, level, ballsLeft, total, off, score, screen }) });
+  window.__cafe = api; Object.defineProperty(api, 'state', { get: () => ({ phase, level, ballsLeft, total, off, score, screen, cur, stack: SK.n, stackPhase: SK.phase, off: SK.cur && SK.top ? SK.cur[SK.axis] - SK.top[SK.axis] : 0 }) });
   api._throw = throwAt; api._lv = n => { el('cEnd').style.display = 'none'; startLevel(n); };
   return api;
 }
