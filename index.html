@@ -64,7 +64,7 @@ addEventListener('DOMContentLoaded', function () { try {
 <link rel="icon" type="image/png" href="/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Noto+Sans+Devanagari:wght@600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Noto+Sans+Devanagari:wght@600;800&family=Baloo+Chettan+2:wght@600;800&display=swap" rel="stylesheet">
 <style>
 :root{--pink:#ff4fa3;--pink2:#ff86c2;--ink:#3a1030;--card:#fff;--soft:#fff0f7}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -305,12 +305,25 @@ const CONFIG = {
   claimBy: '30 November',
   mallNameBy: '',
   siteUrl: 'https://kawaiimallcity.com/',
+  ig: 'kawaaii_mall', host: 'Pinky', stadiumFan: '', data: '/',
 };
+/* ===== TWO MALLS, ONE GAME: kawaiimallcity.com = KAWAII MALL (Hindi page @kawaaii_mall),
+   kawaiimallcity.com/insta-mall/ = INSTA MALL (Malayalam page @kutty_kawaii). Same city & features,
+   each mall has its own stores (insta-mall-data/), its own followers' places and its own Lucky Wall. ===== */
+const INSTA = /^\/insta-mall(\/|$)/i.test(location.pathname);
+if (INSTA) Object.assign(CONFIG, {
+  cityName: 'Arvencia', mallName: 'INSTA MALL', mayor: '', followers: 0, followerGoal: 10000, mallNameBy: 'i_r1_th_ika',
+  siteUrl: 'https://kawaiimallcity.com/insta-mall/', ig: 'kutty_kawaii', host: 'Kunju', stadiumFan: '_adil_eey', data: '/insta-mall-data/',
+});
+const HOSTU = CONFIG.host.toUpperCase();
+const OTHER = INSTA ? { name: 'KAWAII MALL', url: '/', sub: 'Hindi page @kawaaii_mall' } : { name: 'INSTA MALL', url: '/insta-mall/', sub: 'Kerala • Malayalam page @kutty_kawaii' };
+function goOtherMall() { location.href = OTHER.url + (OTHER.url.includes('?') ? '&' : '?') + 'city=1'; }
+if (INSTA) { document.title = 'INSTA MALL • Kawaii Mall City'; }
 /* ===================================================================== */
 
 const BASE_EN = true; const L = (ml, en) => BASE_EN ? en : ml;
 const $ = id => document.getElementById(id);
-const FONT = "'Baloo 2','Noto Sans Devanagari',system-ui,sans-serif";
+const FONT = "'Baloo 2','Noto Sans Devanagari','Baloo Chettan 2','Noto Sans Malayalam',system-ui,sans-serif";
 const setLoad = (t, p) => { $('ltxt').textContent = t; $('bar').firstChild.style.width = (p * 100) + '%'; };
 const nextFrame = async () => { while (window.__rushBusy) await new Promise(r => setTimeout(r, 250)); await new Promise(r => requestAnimationFrame(() => r())); };
 
@@ -881,6 +894,7 @@ const GIFTS = [
   { u: "__diiiiyaa", t: 'shop', k: "old age home", e: '🏡', n: "Our Family Old Age Home", x: -103, z: 675, px: -103, pz: 690, face: 1, prop: 'house', col: '#fff3e0', acc: '#ff7043', said: "Mujhe ek old age home chahiye mall k bahar Name : our family", asked: 1, street: 1 },
   { u: 'aliza_ajmal12', t: 'airport', k: 'airport', e: '✈️', n: 'Aliza International Airport', x: 522, z: 0, px: 470, pz: 0, said: 'Plz mera airport plzzzz', built: 1 },
 ];
+if (INSTA) { GIFTS.length = 0; try { const r = await fetch(CONFIG.data + 'gifts.json', { cache: 'no-store' }); if (r.ok) GIFTS.push(...(await r.json())); } catch (e) { } }
 GIFTS.forEach(g => { if (g.px === undefined) { g.px = g.x; g.pz = g.z + (g.t === 'pool' ? 32 : g.t === 'hotel' ? 30 : g.t === 'candy' ? 34 : 48); } });
 function giftSign(g, x, y, z, w, h, bg) { label([g.e + ' ' + g.n.toUpperCase(), '@' + g.u + '’s ' + g.k + ' 💖'], x, y, z, w, h, '+z', bg, '#fff', { border: '#ffe066' }); }
 function shopProp(p, x, y, z, acc) { // the big thing on a follower shop's roof
@@ -1414,11 +1428,11 @@ let cardStore = null;
 function openCard(s) {
   $('cInsta').style.display = '';
   cardStore = s; $('cEmo').textContent = s.e; $('cEmo').style.background = CATS[s.c][0];
-  if (s.vacant) { showStoreStats(null); $('cShare').style.display = 'none'; $('cEmo').textContent = '🔑'; $('cEmo').style.background = '#eeeeee'; $('cName').textContent = 'This shop is free!'; $('cId').textContent = '@kawaaii_mall'; $('cId').href = 'https://www.instagram.com/kawaaii_mall/'; $('cInsta').href = $('cId').href; $('cCat').textContent = '🔑 Free'; $('cLane').textContent = '📍 Lane ' + (s.k + 1); $('cLikes').textContent = '💖'; $('cText').textContent = 'This shop could be yours! 🛍️\nFollow our page and comment your shop name and what you’ll sell on the next reel. 👇\n\n🪙 Or earn ' + OWN_PRICE + ' coins in the game and open YOUR own store right now: Jobs ➜ 🏪 Open YOUR own store'; $('cLuckyBtn').style.display = 'none'; $('cInsta').textContent = '📸 Open Instagram'; renderShop(s); cardStore = null; openSheet('card'); return; }
+  if (s.vacant) { showStoreStats(null); $('cShare').style.display = 'none'; $('cEmo').textContent = '🔑'; $('cEmo').style.background = '#eeeeee'; $('cName').textContent = 'This shop is free!'; $('cId').textContent = '@' + CONFIG.ig; $('cId').href = 'https://www.instagram.com/' + CONFIG.ig + '/'; $('cInsta').href = $('cId').href; $('cCat').textContent = '🔑 Free'; $('cLane').textContent = '📍 Lane ' + (s.k + 1); $('cLikes').textContent = '💖'; $('cText').textContent = 'This shop could be yours! 🛍️\nFollow our page and comment your shop name and what you’ll sell on the next reel. 👇\n\n🪙 Or earn ' + OWN_PRICE + ' coins in the game and open YOUR own store right now: Jobs ➜ 🏪 Open YOUR own store'; $('cLuckyBtn').style.display = 'none'; $('cInsta').textContent = '📸 Open Instagram'; renderShop(s); cardStore = null; openSheet('card'); return; }
   $('cShare').style.display = ''; showStoreStats(s); $('cLuckyBtn').style.display = ''; $('cInsta').textContent = '📸 Open Instagram'; $('cShopTitle').textContent = '🛍️ Buy here (game coins)'; renderShop(s);
   $('cName').textContent = s.n; $('cId').textContent = '@' + s.u; const url = 'https://www.instagram.com/' + encodeURIComponent(s.u) + '/'; $('cId').href = url; $('cInsta').href = url;
   $('cCat').textContent = CATS[s.c][1] + ' ' + catName(s.c); $('cLane').textContent = '📍 Lane ' + (s.k + 1); $('cLikes').textContent = '❤️ ' + s.l;
-  $('cText').textContent = (isLocked(s) ? '🔒 This store is LOCKED (our old page was closed).\nTo unlock: 1) Follow @kawaaii_mall  2) Comment CLAIM on our latest reel.\n⏰ Claim before ' + CONFIG.claimBy + ', or it goes to a new follower.\n\n' : '') + '💬 What they asked for:\n“' + s.d + '”' + (s.m ? '\n\n🏬 Their mall name idea: ' + s.m : '');
+  $('cText').textContent = (isLocked(s) ? '🔒 This store is LOCKED (our old page was closed).\nTo unlock: 1) Follow @' + CONFIG.ig + '  2) Comment CLAIM on our latest reel.\n⏰ Claim before ' + CONFIG.claimBy + ', or it goes to a new follower.\n\n' : '') + '💬 What they asked for:\n“' + s.d + '”' + (s.m ? '\n\n🏬 Their mall name idea: ' + s.m : '');
   if (isLocked(s)) $('cName').textContent = '🔒 ' + s.n;
   $('cLuckyBtn').textContent = ECON.me === s.u ? '✅ This is my store' : '🏪 This is my store';
   if (SBOX.s === s) { const d = document.createElement('div'); d.className = 'prod'; d.style.gridColumn = 'span 3'; d.innerHTML = '<span class="pe">🎁</span>Secret Box!<br><button>🎁 Open</button>'; d.querySelector('button').onclick = () => { closeSheets(); openSecretBox(); }; $('cShop').style.display = ''; $('cShop').prepend(d); }
@@ -1639,6 +1653,7 @@ let FREE_TAXI = false;
 function renderPlaces() {
   const pl = $('placeList'); pl.innerHTML = '';
   { const f = document.createElement('button'); f.className = 'btn pink'; f.style.gridColumn = '1 / -1'; if (FREE_TAXI) { f.textContent = '🎁 Your next taxi ride is FREE — pick a place!'; f.disabled = true; } else { f.textContent = '🎬 Watch a video → 🚕 free taxi ride'; f.onclick = () => showRewarded(() => { FREE_TAXI = true; toast('🎁 Free taxi! Pick any place'); setTimeout(renderPlaces, 400); }); } pl.appendChild(f); }
+  { const m = document.createElement('button'); m.className = 'btn pink'; m.style.gridColumn = '1 / -1'; m.textContent = '🚇 Metro to ' + OTHER.name + ' • ' + OTHER.sub; m.onclick = () => { closeSheets(); fadeTo('🚇 Going to ' + OTHER.name + '…', goOtherMall); }; pl.appendChild(m); }
   PLACES.forEach(p => { const fare = FREE_TAXI ? 0 : fareTo(p); const b = document.createElement('button'); b.className = 'btn'; b.textContent = p.name + '  •  🚕 ' + (FREE_TAXI ? 'FREE 🎁' : fare + '🪙'); b.onclick = () => { if (FREE_TAXI) FREE_TAXI = false; else if (!pay(fare)) return; closeSheets(); sfx('buy'); fadeTo('🚕 Taking a taxi…', () => { teleport(p.px, p.pz, p.tx, p.tz); visit(p); }); }; pl.appendChild(b); });
   openSheet('placesSheet');
 }
@@ -2287,7 +2302,7 @@ function leaveVilla() { player.home = false; teleport(VILLA.door.x, VILLA.door.z
 function buyVilla() { if (!pay(VILLA.price)) return; ECON.villa = true; saveEcon(true); sfx('buy'); toast('🎉 Congratulations! You now own a villa 🏡'); if (!PLACES.find(p => p.villa)) PLACES.push({ name: '🏡 My villa', px: VILLA.door.x, pz: VILLA.door.z + 6, tx: VILLA.door.x, tz: VILLA.door.z, villa: true }); enterVilla(); }
 /* ---- 🏡 KAWAII VILLAS: a separate estate (outside the city) for the paheli winners — 10 round European villas ---- */
 const EST = { x: -3200, z: 0, R: 270, ring: 150, wr: 34, gate: { x: -655, z: 452 } };
-const PAHELI = 'Kiski aankh hai, par dekh nahi sakti?';
+const PAHELI = INSTA ? 'Coming soon — watch @kutty_kawaii reels!' : 'Kiski aankh hai, par dekh nahi sakti?';
 // u = winner's Instagram ID ('' = villa still free), ans = their correct answer. To give a villa, just fill u + ans.
 const VILLAS = [
   { n: 'Villa Rosa', u: 'cutie_anvi55', ans: 'Doll (gudiya) 🪆' },
@@ -2301,6 +2316,7 @@ const VILLAS = [
   { n: 'Villa Coral', u: 'tanisha_verma0515', ans: 'Andha (blind person) 🕶️' },
   { n: 'Villa Perla', u: 'aastha_singh_62', ans: 'Emoji 🙂' },
 ];
+if (INSTA) VILLAS.forEach(v => { v.u = ''; v.ans = ''; });
 // every villa has its own look: body colour, roof shape, floors, columns, towers, wall style, garden
 const VSTY = [
   { body: '#ffd6e0', trim: '#ffffff', roof: 'cone', rc: '#c8553d', fl: 2, r: 10, cols: 12, tur: 0, wall: 'rail', wc: '#ffffff', lawn: '#9fdc7c', pool: 1, ex: 'fountain', sign: '#ff4fa3' },
@@ -2442,7 +2458,8 @@ function buildEstate() {
 }
 /* ---- 🏪🏡 OWN A STORE / VILLA with 10,000 game coins (saved on the server — everyone sees it) ---- */
 const OWN_PRICE = 10000; let OWN = [];
-async function loadOwn() { try { const c = new AbortController(); setTimeout(() => c.abort(), 4000); const r = await fetch('/api/own', { cache: 'no-store', signal: c.signal }); if (r.ok) OWN = (await r.json()).own || []; } catch (e) { OWN = []; } }
+const ownFor = list => (list || []).filter(x => INSTA ? /^i/.test(x.kind) : !/^i/.test(x.kind)).map(x => ({ ...x, kind: x.kind.replace(/^i/, '') }));
+async function loadOwn() { try { const c = new AbortController(); setTimeout(() => c.abort(), 4000); const r = await fetch('/api/own', { cache: 'no-store', signal: c.signal }); if (r.ok) OWN = ownFor((await r.json()).own); } catch (e) { OWN = []; } }
 function ownStoreRec(o) {
   const c = CATS[o.cat] && o.cat !== 'Vacant' ? o.cat : 'General', e = CATS[c][1];
   return { u: o.id, n: o.name, c, e, d: '🪙 Bought with ' + OWN_PRICE + ' coins earned in the game!\n🛍️ ' + o.items.map(i => i.n + ' • ' + i.p + '🪙').join('\n🛍️ '), l: 0, nw: 1, ok: 1, own: 1, p: o.items.map(i => [e, i.n, i.p]) };
@@ -2497,7 +2514,7 @@ async function buyOwn() {
   try {
     if (ECON.me !== id) { ECON.me = id; saveEcon(true); }
     await syncBoard(true); // the server learns your saved coins first
-    const r = await fetch('/api/own', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); const j = await r.json();
+    const r = await fetch('/api/own', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(INSTA ? { ...body, kind: 'i' + body.kind } : body) }); const j = await r.json();
     if (!r.ok) { toast(j.msg || '😢 Could not buy right now'); return; }
     ECON.coins = Math.max(0, ECON.coins - OWN_PRICE); if (ownKind === 'villa') ECON.villa = true; saveEcon(true); updateWallet(); sfx('buy');
     closeSheets(); fadeTo(ownKind === 'store' ? '🎉 Opening your store “' + name + '”…' : '🎉 Building your villa “' + name + '”…', () => { try { localStorage.setItem('pinky_goto_own', ownKind); } catch (e) { } location.reload(); });
@@ -2571,7 +2588,7 @@ function buildHome() {
   F('fish', f => { f.box(x + 12, 1.5, z - 7, 3, 1, 1.4, '#6d4c41'); f.box(x + 12, 2.8, z - 7, 3, 1.6, 1.4, '#81d4fa'); f.sph(x + 11.5, 2.8, z - 7, 0.25, '#ff7043'); f.sph(x + 12.6, 3.1, z - 7, 0.2, '#ffd54f'); });
   F('game', f => { f.box(x - 8, 1.35, z + 1.2, 1.4, 0.3, 0.8, '#212121'); f.box(x - 6, 0.5, z - 3, 2, 1, 2, '#7c4dff'); f.box(x - 10, 0.5, z - 3, 2, 1, 2, '#7c4dff'); });
   for (const k in (ECON.furn || {})) if (HOME.items[k]) HOME.items[k].visible = true;
-  label(['🏠 Buy a flat • 3000🪙', 'Pinky Residency'], HOME.door.x, 4, HOME.door.z - 2, 16, 4, '+z', '#7e57c2', '#fff');
+  label(['🏠 Buy a flat • 3000🪙', CONFIG.host + ' Residency'], HOME.door.x, 4, HOME.door.z - 2, 16, 4, '+z', '#7e57c2', '#fff');
   city.box(HOME.door.x, 2, HOME.door.z - 2.3, 16.4, 4.4, 0.3, '#ffffff');
 }
 function enterHome() { player.home = true; teleport(HOME.x, HOME.z + 4, HOME.x, HOME.z - 4); player.home = true; cam.dist = 16; cam.pitch = 0.9; toast('🏠 Welcome to your own home!'); }
@@ -2718,16 +2735,23 @@ let photoMode = false;
 function startPhoto() { closeSheets(); photoMode = true; document.body.classList.add('clean'); fadeTo('📸 Photo mode • TAP to bring the buttons back', () => { }); }
 
 /* ---- ⚙️ settings & language ---- */
-const SETTINGS = { gfx: 'high', fest: 'auto', lang: 'ml' };
-try { Object.assign(SETTINGS, JSON.parse(localStorage.getItem('city_settings') || '{}')); } catch (e) { }
+const SETTINGS = { gfx: 'high', fest: 'auto', lang: INSTA ? 'en' : 'ml' }; // lang 'en' = the page's own language (Hindi / Malayalam), 'ml' = English
+const SET_KEY = INSTA ? 'city_settings_insta' : 'city_settings';
+try { Object.assign(SETTINGS, JSON.parse(localStorage.getItem(SET_KEY) || '{}')); } catch (e) { }
+if (INSTA && !localStorage.getItem(SET_KEY)) { try { const o = JSON.parse(localStorage.getItem('city_settings') || '{}'); if (o.gfx) { SETTINGS.gfx = o.gfx; SETTINGS.gfxUser = o.gfxUser; } } catch (e) { } }
 if (!SETTINGS.gfxUser) { const ua = navigator.userAgent || ''; if (/Instagram|FBAN|FBAV|FB_IAB/i.test(ua) || (navigator.deviceMemory && navigator.deviceMemory <= 3) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4)) SETTINGS.gfx = 'low'; }
-const saveSet = () => { try { localStorage.setItem('city_settings', JSON.stringify(SETTINGS)); } catch (e) { } };
+const saveSet = () => { try { localStorage.setItem(SET_KEY, JSON.stringify(SETTINGS)); } catch (e) { } };
 const UI_TXT = {
   bSearch: ['🔍 My store', '🔍 मेरी दुकान'], bPlaces: ['🗺️ Places', '🗺️ जगहें'], bJobs: ['💼 Jobs', '💼 काम'], bLucky: ['⭐ Lucky Wall', '⭐ लकी वॉल'],
   hSearch: ['🔍 Find a store', '🔍 दुकान ढूंढो'], hPlaces: ['🚕 Take a taxi', '🚕 टैक्सी से चलो'], hLucky: ['⭐ Lucky Wall • 1 Lakh Race', '⭐ लकी वॉल — 1 लाख रेस'], hBag: ['🎒 My bag', '🎒 मेरा बैग'], hJobs: ['💼 Jobs — earn coins', '💼 काम करो, कॉइन कमाओ'], hLook: ['👤 My look', '👤 मेरा लुक'], setTitle: ['⚙️ Settings', '⚙️ सेटिंग्स'],
   cInsta: ['📸 Open Instagram', '📸 Instagram खोलो'],
 };
-function applyLang() { const i = SETTINGS.lang === 'en' ? 1 : 0; for (const id in UI_TXT) { const el = $(id); if (el) el.textContent = UI_TXT[id][i]; } $('q').placeholder = i ? 'Instagram ID या दुकान का नाम लिखो…' : 'Type Instagram ID or shop name…'; }
+const UI_ML = {
+  bSearch: '🔍 എന്റെ കട', bPlaces: '🗺️ സ്ഥലങ്ങൾ', bJobs: '💼 ജോലി', bLucky: '⭐ ലക്കി വാൾ',
+  hSearch: '🔍 കട കണ്ടെത്തൂ', hPlaces: '🚕 ടാക്സി വിളിക്കൂ', hLucky: '⭐ ലക്കി വാൾ • 1 ലക്ഷം റേസ്', hBag: '🎒 എന്റെ ബാഗ്', hJobs: '💼 ജോലി ചെയ്ത് കോയിൻ നേടൂ',
+  cInsta: '📸 Instagram തുറക്കൂ',
+};
+function applyLang() { const i = SETTINGS.lang === 'en' ? 1 : 0; for (const id in UI_TXT) { const el = $(id); if (el) el.textContent = (INSTA && i) ? (UI_ML[id] || UI_TXT[id][0]) : UI_TXT[id][i]; } $('q').placeholder = i ? (INSTA ? 'Instagram ID അല്ലെങ്കിൽ കടയുടെ പേര്…' : 'Instagram ID या दुकान का नाम लिखो…') : 'Type Instagram ID or shop name…'; }
 function applyGfx() {
   const low = SETTINGS.gfx === 'low', ultra = low && PERF.ultra; renderer.setPixelRatio(ultra ? 0.75 : low ? 1 : Math.min(devicePixelRatio, 1.5)); renderer.setSize(innerWidth, innerHeight);
   camera.far = ultra ? 520 : low ? 800 : 1300; if (scene.fog) scene.fog.far = Math.min(scene.fog.far, camera.far); camera.updateProjectionMatrix(); if (clouds) clouds.visible = !low; GFX_LOW = low;
@@ -2744,8 +2768,8 @@ function renderSettings() {
   sec(en ? '🌧️ Weather' : '🌧️ Weather', [[en ? 'Rain now' : 'Rain now', WORLD.rainTarget > 0, () => { WORLD.rainTarget = 1; WORLD.nextWeather = 120; }], [en ? 'Clear sky' : 'Clear sky', WORLD.rainTarget === 0, () => { WORLD.rainTarget = 0; WORLD.nextWeather = 400; }]]);
   const F = SETTINGS.fest; sec(en ? '🎉 Festival decorations' : '🎉 Festival decorations', [['Auto', F === 'auto'], ['🌼 Onam', F === 'onam'], ['🎄 Christmas', F === 'christmas'], ['🌙 Eid', F === 'eid'], ['🪔 Diwali', F === 'diwali'], [en ? 'None' : 'None', F === 'none']].map(([t, on], i) => [t, on, () => { SETTINGS.fest = ['auto', 'onam', 'christmas', 'eid', 'diwali', 'none'][i]; saveSet(); setFestival(SETTINGS.fest); }]));
   sec(en ? '📱 Graphics' : '📱 Graphics', [[en ? 'High' : 'High', SETTINGS.gfx === 'high', () => { SETTINGS.gfx = 'high'; SETTINGS.gfxUser = 1; PERF.ultra = false; saveSet(); applyGfx(); }], [en ? 'Low (faster)' : 'Low (faster)', SETTINGS.gfx === 'low', () => { SETTINGS.gfx = 'low'; SETTINGS.gfxUser = 1; saveSet(); applyGfx(); }]]);
-  sec('🔤 Language / भाषा', [['English', !en, () => { SETTINGS.lang = 'ml'; saveSet(); applyLang(); }], ['हिंदी', en, () => { SETTINGS.lang = 'en'; saveSet(); applyLang(); }]]);
-  const note = document.createElement('div'); note.className = 'muted'; note.textContent = en ? 'भाषा बदलने से मेनू और बटन बदलते हैं; शहर के बोर्ड अंग्रेज़ी में ही रहेंगे।' : 'Language changes the menus and buttons; signs in the city stay in English.'; b.appendChild(note);
+  sec('🔤 Language / भाषा', [['English', !en, () => { SETTINGS.lang = 'ml'; saveSet(); applyLang(); }], [INSTA ? 'മലയാളം' : 'हिंदी', en, () => { SETTINGS.lang = 'en'; saveSet(); applyLang(); }]]);
+  const note = document.createElement('div'); note.className = 'muted'; note.textContent = en && INSTA ? 'ഭാഷ മാറ്റിയാൽ മെനുവും ബട്ടണുകളും മാറും; നഗരത്തിലെ ബോർഡുകൾ ഇംഗ്ലീഷിൽ തന്നെ.' : en ? 'भाषा बदलने से मेनू और बटन बदलते हैं; शहर के बोर्ड अंग्रेज़ी में ही रहेंगे।' : 'Language changes the menus and buttons; signs in the city stay in English.'; b.appendChild(note);
   openSheet('setSheet');
 }
 $('bSet').onclick = renderSettings;
@@ -2829,7 +2853,7 @@ const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k)
 async function statsCall(body, u) {
   try { const res = await fetch('/api/stats' + (u ? '?u=' + encodeURIComponent(u) : ''), body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), keepalive: true } : {}); if (!res.ok) throw 0; const j = await res.json(); Object.assign(STATS, j, { online: true }); } catch (e) { STATS.online = false; }
 }
-function statsBoot() { const day = new Date().toISOString().slice(0, 10); if (ls('played_' + day) !== '1') { ls('played_' + day, '1'); statsCall({ type: 'play' }); } else statsCall(); }
+function statsBoot() { const day = new Date().toISOString().slice(0, 10); if (ls('played_' + (INSTA ? 'i_' : '') + day) !== '1') { ls('played_' + (INSTA ? 'i_' : '') + day, '1'); statsCall({ type: 'play', mall: INSTA ? 'insta' : 'kawaii' }); } else statsCall(); }
 function showStoreStats(s) {
   const el = $('cStats'); if (!s || !s.u) { el.textContent = ''; $('cLike').style.display = 'none'; return; }
   $('cLike').style.display = ''; const liked = ls('liked_' + s.u) === '1';
@@ -2986,8 +3010,8 @@ function buildTower() {
   // room number plates (redrawn for each floor) + floor sign
   for (let n = 1; n <= 20; n++) { const r = roomRect(n); const cv = document.createElement('canvas'); cv.width = 128; cv.height = 64; const m = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.6), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv) })); m.position.set(r.cx, 6.2, Z - r.side * -1 * 0 + r.side * (TCW - 0.35)); m.rotation.y = r.side < 0 ? 0 : Math.PI; scene.add(m); TWR.plates.push({ cv, m }); }
   for (const [x, rot] of [[X - 145.3, Math.PI / 2], [X - 109.6, -Math.PI / 2]]) { const cv = document.createElement('canvas'); cv.width = 256; cv.height = 96; const m = new THREE.Mesh(new THREE.PlaneGeometry(6, 2.25), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv) })); m.position.set(x, x < X - 120 ? 9 : 5.6, Z + (x < X - 120 ? 0 : 0)); m.rotation.y = rot; if (x > X - 120) m.position.z = Z - 3.6; scene.add(m); TWR.signs.push({ cv, m }); }
-  place('🏢 Pinky Heights • 200 rooms', TWR.door.x, TWR.door.z + 6, TWR.door.x, TWR.door.z);
-  label(['🏢 PINKY HEIGHTS', '10 floors • 200 rooms • walk in!'], TWR.door.x, 9, TWR.door.z - 0.6, 22, 5, '+z', '#7e57c2', '#fff', { border: '#ffe066' });
+  place('🏢 ' + CONFIG.host + ' Heights • 200 rooms', TWR.door.x, TWR.door.z + 6, TWR.door.x, TWR.door.z);
+  label(['🏢 ' + HOSTU + ' HEIGHTS', '10 floors • 200 rooms • walk in!'], TWR.door.x, 9, TWR.door.z - 0.6, 22, 5, '+z', '#7e57c2', '#fff', { border: '#ffe066' });
 }
 const hashN = (a, b) => { let h = a * 374761393 + b * 668265263; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 function setFloor(f) {
@@ -3009,7 +3033,7 @@ function setFloor(f) {
   const g = b.geo(); TWR.deco = new THREE.Mesh(g, LAMBERT); scene.add(TWR.deco);
   placeRoomBox();
 }
-function enterTower() { fadeTo('🏢 Pinky Heights • Floor 1', () => { TWR.on = true; setFloor(1); teleport(TWR.X - 122, TWR.Z, TWR.X - 90, TWR.Z); cam.dist = 24; cam.pitch = 0.95; }); }
+function enterTower() { fadeTo('🏢 ' + CONFIG.host + ' Heights • Floor 1', () => { TWR.on = true; setFloor(1); teleport(TWR.X - 122, TWR.Z, TWR.X - 90, TWR.Z); cam.dist = 24; cam.pitch = 0.95; }); }
 function leaveTower() { fadeTo('🚪 Going outside…', () => { TWR.on = false; teleport(TWR.door.x, TWR.door.z + 8, TWR.door.x, TWR.door.z + 30); }); }
 function openLift() {
   let el = $('liftBox'); if (!el) { el = document.createElement('div'); el.id = 'liftBox'; el.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:60;background:#fff;border-radius:24px;padding:14px;box-shadow:0 8px 30px #0004;width:min(92vw,380px);font-family:inherit;text-align:center'; document.body.appendChild(el); }
@@ -3041,7 +3065,7 @@ async function loadRace() {
 }
 function openRace() {
   const j = RACE.d || { top: [], winners: [] }, me = j.me;
-  huntCard('🏆 1 Lakh Race', T('Earn 🪙 1,00,000 coins this month — the FIRST player to reach it wins a REAL kawaii gift! 🎁\n\n✅ Only coins you EARN count: taxi rides, deliveries, missions, gold coins, daily reward. Buying hints, stores or villas never lowers your score.\n🏪 You must set “This is my store” (your Instagram ID) to join.\n📩 Winner: DM @kawaaii_mall to claim the gift.\n⭐ December: your old Lucky Wall coins were added to your race score — one board now!\n🔄 Every month everyone starts again from zero.\n🆓 Free — coins can’t be bought.', 'इस महीने 🪙 1,00,000 coins कमाओ — जो सबसे पहले पहुंचेगा उसे असली kawaii गिफ्ट! 🎁\n\n✅ सिर्फ़ कमाए हुए coins गिने जाते हैं: टैक्सी, डिलीवरी, मिशन, सोने के सिक्के, daily reward। Hint, store या villa खरीदने से score कम नहीं होता।\n🏪 जुड़ने के लिए “This is my store” (अपनी Instagram ID) सेट करो।\n📩 विजेता: गिफ्ट के लिए @kawaaii_mall को DM करो।\n⭐ दिसंबर: आपके पुराने Lucky Wall coins race में जोड़ दिए गए — अब एक ही board!\n🔄 हर महीने सब फिर से ज़ीरो से शुरू।\n🆓 फ्री — coins खरीदे नहीं जा सकते।'));
+  huntCard('🏆 1 Lakh Race', T('Earn 🪙 1,00,000 coins this month — the FIRST player to reach it wins a REAL kawaii gift! 🎁\n\n✅ Only coins you EARN count: taxi rides, deliveries, missions, gold coins, daily reward. Buying hints, stores or villas never lowers your score.\n🏪 You must set “This is my store” (your Instagram ID) to join.\n📩 Winner: DM @' + CONFIG.ig + ' to claim the gift.\n⭐ December: your old Lucky Wall coins were added to your race score — one board now!\n🔄 Every month everyone starts again from zero.\n🆓 Free — coins can’t be bought.', 'इस महीने 🪙 1,00,000 coins कमाओ — जो सबसे पहले पहुंचेगा उसे असली kawaii गिफ्ट! 🎁\n\n✅ सिर्फ़ कमाए हुए coins गिने जाते हैं: टैक्सी, डिलीवरी, मिशन, सोने के सिक्के, daily reward। Hint, store या villa खरीदने से score कम नहीं होता।\n🏪 जुड़ने के लिए “This is my store” (अपनी Instagram ID) सेट करो।\n📩 विजेता: गिफ्ट के लिए @' + CONFIG.ig + ' को DM करो।\n⭐ दिसंबर: आपके पुराने Lucky Wall coins race में जोड़ दिए गए — अब एक ही board!\n🔄 हर महीने सब फिर से ज़ीरो से शुरू।\n🆓 फ्री — coins खरीदे नहीं जा सकते।'));
   $('cCat').textContent = '🏆 1 Lakh Race'; $('cLikes').textContent = '🪙';
   const box = $('cShop'); $('cShopTitle').style.display = ''; $('cShopTitle').textContent = '🏁 ' + T('This month', 'इस महीने'); box.style.display = ''; box.innerHTML = '';
   const row = (txt, hl) => { const d = document.createElement('div'); d.className = 'prod'; d.style.gridColumn = 'span 3'; d.style.textAlign = 'left'; if (hl) d.style.background = '#fff3c4'; d.textContent = txt; box.appendChild(d); };
@@ -3052,11 +3076,12 @@ function openRace() {
 }
 /* ---- 🎁 SECRET BOX HUNT (real gift!) — the store, code and hints come from /api/secretbox, never written in this file ---- */
 const SBOX = { on: false, id: 0, store: '', s: null, mesh: null, hint0: '', total: 0 };
-const T = (en, hi) => (SETTINGS.lang === 'en') ? hi : en; // same language switch as the daily reward
+const T = (en, hi, ml) => (SETTINGS.lang === 'en') ? (INSTA ? (ml || en) : hi) : en; // same language switch as the daily reward
 const HINT_COINS = 5000;
 const unscr = k => { try { return [...atob(k)].map((ch, i) => String.fromCharCode(ch.charCodeAt(0) ^ (7 + i % 5))).join(''); } catch (e) { return ''; } };
 function sbHints() { const h = ECON.sbh || {}; return h.id === SBOX.id ? h : { id: SBOX.id, got: [], beam: false }; }
 async function loadSecretBox() {
+  if (INSTA) { const g = $('boxGoal'); if (g) g.style.display = 'none'; return; }
   try {
     const j = await (await fetch('/api/secretbox', { cache: 'no-store' })).json();
     const g = $('boxGoal');
@@ -3078,13 +3103,13 @@ async function loadSecretBox() {
 function huntCard(title, text) {
   $('cInsta').style.display = ''; $('cShare').style.display = 'none'; showStoreStats(null);
   $('cEmo').textContent = '🎁'; $('cEmo').style.background = '#ffe3f1'; $('cName').textContent = title;
-  const url = 'https://www.instagram.com/kawaaii_mall/'; $('cId').textContent = '@kawaaii_mall'; $('cId').href = url; $('cInsta').href = url; $('cInsta').textContent = '📩 Open @kawaaii_mall to DM';
+  const url = 'https://www.instagram.com/' + CONFIG.ig + '/'; $('cId').textContent = '@' + CONFIG.ig; $('cId').href = url; $('cInsta').href = url; $('cInsta').textContent = '📩 Open @' + CONFIG.ig + ' to DM';
   $('cCat').textContent = '🎁 Secret Box Hunt'; $('cLane').textContent = '📍 ' + CONFIG.cityName; $('cLikes').textContent = '💖';
   $('cText').textContent = text;
   $('cLuckyBtn').style.display = 'none'; $('cShopTitle').style.display = 'none'; $('cShop').style.display = 'none'; cardStore = null; openSheet('card');
 }
 function showHuntInfo() {
-  huntCard('🎁 Secret Box Hunt', T('A pink Secret Box is hidden somewhere in ' + CONFIG.cityName + '. Inside is a secret code.\n\n✅ To play: follow @kawaaii_mall and mention 3 friends in the comments of our hunt reel\n1️⃣ Find the box and walk up to it\n2️⃣ Tap “🎁 Open the Secret Box!”\n3️⃣ Send the code to @kawaaii_mall in DM\n\n🏆 The FIRST correct code in our DM wins the kawaii gift box FREE!\n🆓 Free to play. Hints are optional — you can also search without them.', 'एक गुलाबी Secret Box ' + CONFIG.cityName + ' में छुपा है। उसके अंदर एक secret code है।\n\n✅ खेलने के लिए: @kawaaii_mall को follow करो और hunt reel पर 3 दोस्तों को mention करो\n1️⃣ बॉक्स ढूंढो और उसके पास जाओ\n2️⃣ “🎁 Open the Secret Box!” दबाओ\n3️⃣ कोड @kawaaii_mall को DM करो\n\n🏆 DM में सबसे पहला सही कोड = kawaii gift box FREE!\n🆓 फ्री है। Hints अपनी मर्ज़ी से — बिना hint के भी ढूंढ सकते हो।'));
+  huntCard('🎁 Secret Box Hunt', T('A pink Secret Box is hidden somewhere in ' + CONFIG.cityName + '. Inside is a secret code.\n\n✅ To play: follow @' + CONFIG.ig + ' and mention 3 friends in the comments of our hunt reel\n1️⃣ Find the box and walk up to it\n2️⃣ Tap “🎁 Open the Secret Box!”\n3️⃣ Send the code to @' + CONFIG.ig + ' in DM\n\n🏆 The FIRST correct code in our DM wins the kawaii gift box FREE!\n🆓 Free to play. Hints are optional — you can also search without them.', 'एक गुलाबी Secret Box ' + CONFIG.cityName + ' में छुपा है। उसके अंदर एक secret code है।\n\n✅ खेलने के लिए: @' + CONFIG.ig + ' को follow करो और hunt reel पर 3 दोस्तों को mention करो\n1️⃣ बॉक्स ढूंढो और उसके पास जाओ\n2️⃣ “🎁 Open the Secret Box!” दबाओ\n3️⃣ कोड @' + CONFIG.ig + ' को DM करो\n\n🏆 DM में सबसे पहला सही कोड = kawaii gift box FREE!\n🆓 फ्री है। Hints अपनी मर्ज़ी से — बिना hint के भी ढूंढ सकते हो।'));
   renderHints();
 }
 function renderHints() {
@@ -3111,7 +3136,7 @@ async function unlockHint(i) {
 }
 function showBeam() {
   if (!beam || !(SBOX.s || SBOX.room)) return; closeSheets();
-  if (SBOX.room) { if (!TWR.on || TWR.floor !== SBOX.room.f) { toast('🛗 The light is on Floor ' + SBOX.room.f + ' of Pinky Heights 🏢'); return; } const r = roomRect(SBOX.room.n); beam.position.set(r.cx, 35, r.cz); beam.visible = true; toast('✨ Follow the yellow light — 30 seconds!'); setTimeout(() => { if (!(JOB && JOB.type === 'hunt')) beam.visible = false; }, 30000); return; }
+  if (SBOX.room) { if (!TWR.on || TWR.floor !== SBOX.room.f) { toast('🛗 The light is on Floor ' + SBOX.room.f + ' of ' + CONFIG.host + ' Heights 🏢'); return; } const r = roomRect(SBOX.room.n); beam.position.set(r.cx, 35, r.cz); beam.visible = true; toast('✨ Follow the yellow light — 30 seconds!'); setTimeout(() => { if (!(JOB && JOB.type === 'hunt')) beam.visible = false; }, 30000); return; }
   beam.position.set(SBOX.s.cx, 35, SBOX.s.cz); beam.visible = true; toast('✨ Follow the yellow light — 30 seconds!');
   setTimeout(() => { if (!(JOB && JOB.type === 'hunt')) beam.visible = false; }, 30000);
 }
@@ -3121,7 +3146,7 @@ async function openSecretBox() {
     const j = await (await fetch('/api/secretbox', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ store: SBOX.store, first }) })).json();
     if (!j.code) { toast('😢 This hunt is over — watch our reels for the next one'); return; }
     ECON.sbox = j.code; saveEcon(true); sfx('coin');
-    huntCard('🎉 You found the Secret Box!', T('Your secret code:\n\n🔑  ' + j.code + '\n\n📩 Quick! Send this code to @kawaaii_mall in DM.\n✅ Make sure you follow us + mentioned 3 friends on the hunt reel.\n🏆 The FIRST correct code wins the kawaii gift box FREE!\n🤫 Don’t post the code in comments — someone will copy it 😉', 'तुम्हारा secret code:\n\n🔑  ' + j.code + '\n\n📩 जल्दी! ये कोड @kawaaii_mall को DM करो।\n✅ ध्यान रहे: follow + hunt reel पर 3 दोस्तों को mention।\n🏆 DM में सबसे पहला सही कोड = gift box FREE!\n🤫 कोड कमेंट में मत डालना — कोई कॉपी कर लेगा 😉'));
+    huntCard('🎉 You found the Secret Box!', T('Your secret code:\n\n🔑  ' + j.code + '\n\n📩 Quick! Send this code to @' + CONFIG.ig + ' in DM.\n✅ Make sure you follow us + mentioned 3 friends on the hunt reel.\n🏆 The FIRST correct code wins the kawaii gift box FREE!\n🤫 Don’t post the code in comments — someone will copy it 😉', 'तुम्हारा secret code:\n\n🔑  ' + j.code + '\n\n📩 जल्दी! ये कोड @' + CONFIG.ig + ' को DM करो।\n✅ ध्यान रहे: follow + hunt reel पर 3 दोस्तों को mention।\n🏆 DM में सबसे पहला सही कोड = gift box FREE!\n🤫 कोड कमेंट में मत डालना — कोई कॉपी कर लेगा 😉'));
   } catch (e) { toast('📶 No internet — try again'); }
 }
 /* ---- 🛵 scooter, 🚲 bicycle ---- */
@@ -3169,7 +3194,7 @@ function drawMapBg() {
   c.fillStyle = '#6cc24a'; c.beginPath(); c.ellipse(toM(360), toM(-120), 11, 9, 0, 0, 7); c.fill();
   c.fillStyle = '#ffe066'; c.beginPath(); c.arc(toM(178), toM(190), 3.5, 0, 7); c.fill();
   c.fillStyle = '#4caf50'; c.fillRect(toM(285), toM(515), toM(435) - toM(285), toM(605) - toM(515));
-  c.fillStyle = '#fff'; c.font = `800 14px ${FONT}`; c.textAlign = 'center'; c.fillText('KAWAII', 112, 108); c.fillText('MALL', 112, 124);
+  c.fillStyle = '#fff'; c.font = `800 14px ${FONT}`; c.textAlign = 'center'; c.fillText(CONFIG.mallName.split(' ')[0], 112, 108); c.fillText('MALL', 112, 124);
 }
 function drawMini() {
   mctx.drawImage(mapBg, 0, 0); const p = player.drive ? car.pos : player.pos; const x = toM(p.x), y = toM(p.z);
@@ -3197,7 +3222,7 @@ function storeAt(x, z) {
   return null;
 }
 function whereAmI(p) {
-  if (TWR.on) { const n = roomAt(p); return '📍 🏢 Pinky Heights • Floor ' + TWR.floor + (n ? ' • Room ' + (TWR.floor * 100 + n) : ''); }
+  if (TWR.on) { const n = roomAt(p); return '📍 🏢 ' + CONFIG.host + ' Heights • Floor ' + TWR.floor + (n ? ' • Room ' + (TWR.floor * 100 + n) : ''); }
   if (player.home === 'estate') return '📍 🏡 Kawaii Villas';
   if (player.home) return player.home === 'villa' ? '📍 🏡 My villa' : '📍 🏠 My home';
   if (ROOF.on) return '📍 🌇 Rooftop Garden';
@@ -3285,7 +3310,7 @@ function loop(now) {
    Coins won here are normal game coins (they count for the 1 Lakh Race like every other job). */
 const RUSH = { on: false, phase: 'off', best: 0, auto: false };
 window.__rushBusy = false;
-const STORES_JSON = fetch('stores.json').then(r => r.json());
+const STORES_JSON = fetch(CONFIG.data + 'stores.json', { cache: 'no-store' }).then(r => r.json());
 {
   const R = RUSH, PI = Math.PI, rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const mulberry = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -3605,8 +3630,8 @@ const STORES_JSON = fetch('stores.json').then(r => r.json());
   const fmt = n => Math.round(n).toLocaleString('en-IN');
   function texts() {
     el('rTag').textContent = T('Smash everything in 30 seconds! 🎁🧸🍰', '30 सेकंड में सब कुछ तोड़ दो! 🎁🧸🍰');
-    el('rPlay').textContent = T('▶ PLAY', '▶ खेलो'); el('rAgain').textContent = T('▶ Play again', '▶ फिर खेलो'); el('rShare').textContent = T('📤 Challenge a friend', '📤 दोस्त को चैलेंज करो'); el('rDbl').textContent = T('🎬 Double coins', '🎬 कॉइन डबल करो');
-    el('rCity').textContent = el('rCity2').textContent = T('🏙️ Enter the city ➜', '🏙️ शहर में जाओ ➜');
+    el('rPlay').textContent = T('▶ PLAY', '▶ खेलो', '▶ കളിക്കൂ'); el('rAgain').textContent = T('▶ Play again', '▶ फिर खेलो'); el('rShare').textContent = T('📤 Challenge a friend', '📤 दोस्त को चैलेंज करो'); el('rDbl').textContent = T('🎬 Double coins', '🎬 कॉइन डबल करो');
+    el('rCity').textContent = el('rCity2').textContent = T('🏙️ Enter the city ➜', '🏙️ शहर में जाओ ➜', '🏙️ നഗരത്തിലേക്ക് ➜');
     el('rHandT').textContent = T('Drag left and right', 'उंगली से दाएं-बाएं घुमाओ');
     el('rBest').textContent = R.best ? T('🏆 Your best: ', '🏆 आपका बेस्ट: ') + fmt(R.best) : '';
   }
@@ -3702,7 +3727,7 @@ const STORES_JSON = fetch('stores.json').then(r => r.json());
   el('rCity').onclick = el('rCity2').onclick = leave; el('rCafe').onclick = () => { leave(); openCafe(); }; el('rX').onclick = () => { attract(); };
   el('rDbl').onclick = () => { if (doubled) return; showRewarded(() => { if (doubled) return; doubled = true; earn(earned); el('rCo').textContent = '🪙 +' + fmt(earned * 2) + T(' coins', ' कॉइन') + ' ✨'; el('rDbl').style.display = 'none'; }); };
   el('rShare').onclick = async () => {
-    const s = Math.round(score), url = 'https://kawaiimallcity.com/?rush=' + s + (ECON.me ? '&by=' + encodeURIComponent(ECON.me) : ''), text = T(`I scored ${fmt(s)} in Kawaii Sale Rush 🛒💥 Can you beat me?`, `मैंने Kawaii Sale Rush में ${fmt(s)} स्कोर किया 🛒💥 क्या तुम मुझे हरा सकते हो?`);
+    const s = Math.round(score), url = CONFIG.siteUrl + '?rush=' + s + (ECON.me ? '&by=' + encodeURIComponent(ECON.me) : ''), text = T(`I scored ${fmt(s)} in Kawaii Sale Rush 🛒💥 Can you beat me?`, `मैंने Kawaii Sale Rush में ${fmt(s)} स्कोर किया 🛒💥 क्या तुम मुझे हरा सकते हो?`);
     try { missionTick('share'); } catch (e) { }
     try { if (navigator.share) { await navigator.share({ text, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
     try { await navigator.clipboard.writeText(text + ' ' + url); el('rShare').textContent = T('✅ Link copied — paste it to a friend', '✅ लिंक कॉपी हो गया — दोस्त को भेजो'); } catch (e) { prompt(T('Copy this link:', 'यह लिंक कॉपी करो:'), url); }
@@ -3737,7 +3762,7 @@ const CAFE = { api: null, loading: null };
 async function openCafe(game) {
   try {
     if (RUSH.on) RUSH.leave();
-    if (!CAFE.api) { if (!CAFE.loading) { toast('☕ Opening the Game Café…'); CAFE.loading = import('./cafe/cafe.js?v=5'); } const m = await CAFE.loading;
+    if (!CAFE.api) { if (!CAFE.loading) { toast('☕ Opening the Game Café…'); CAFE.loading = import('/cafe/cafe.js?v=5'); } const m = await CAFE.loading;
       CAFE.api = m.createCafe({ renderer, T, ECON, earn, saveEcon, SND, initSound, showRewarded, pga, afterBreak, closeSheets, missionTick: k => { try { missionTick(k); } catch (e) { } }, openRush: () => RUSH.open(), onClose: () => { try { updateWallet(); } catch (e) { } } }); }
     CAFE.api.open(game);
   } catch (e) { console.error(e); CAFE.loading = null; window.__cafeOn = false; document.body.classList.remove('cafeing'); toast('😢 The café could not open — check your internet and try again'); }
@@ -3749,7 +3774,7 @@ async function boot() {
   $('cityTitle').textContent = '🏙️ ' + CONFIG.cityName;
   try { $('boxTxt').textContent = CONFIG.followers.toLocaleString('en-IN') + ' / ' + CONFIG.followerGoal.toLocaleString('en-IN') + ' followers'; $('boxBar').style.width = Math.min(100, 100 * CONFIG.followers / CONFIG.followerGoal) + '%'; } catch (e) { }
   setLoad('Loading fonts…', 0.05);
-  try { await Promise.race([Promise.all([document.fonts.load(`800 24px 'Baloo 2'`), document.fonts.load(`700 16px 'Baloo 2'`), document.fonts.load(`800 24px 'Noto Sans Devanagari'`)]), new Promise(r => setTimeout(r, 2500))]); } catch (e) { }
+  try { await Promise.race([Promise.all([document.fonts.load(`800 24px 'Baloo 2'`), document.fonts.load(`700 16px 'Baloo 2'`), document.fonts.load(`800 24px 'Noto Sans Devanagari'`)].concat(INSTA ? [document.fonts.load(`800 24px 'Baloo Chettan 2'`, 'മലയാളം'), document.fonts.load(`600 16px 'Baloo Chettan 2'`, 'മലയാളം')] : [])), new Promise(r => setTimeout(r, 2500))]); } catch (e) { }
   setLoad('Reading the comments…', 0.12);
   const raw0 = await STORES_JSON; SPECIALS = raw0.filter(s => s.stadium); const raw = raw0.filter(s => !s.stadium);
   await loadOwn(); mergeOwnStores(raw);
@@ -3758,23 +3783,23 @@ async function boot() {
   for (let i = REAL; i < LANES * PER_CORR; i++) raw.push({ u: '', n: '🔑 Free shop', c: 'Vacant', e: '🔑', d: '', l: 0, vacant: true });
   STORES = raw; layoutStores(STORES);
   setLoad(`Building ${REAL} stores in ${CONFIG.mallName}…`, 0.25); await nextFrame();
-  try { const br = await fetch('birthdays.json', { cache: 'no-store' }); if (br.ok) BDAYS = await br.json(); } catch (e) { }
-  try { const kr = await fetch('kk_products.json'); if (kr.ok) KK.products = await kr.json(); } catch (e) { }
+  try { const br = await fetch(CONFIG.data + 'birthdays.json', { cache: 'no-store' }); if (br.ok) BDAYS = await br.json(); } catch (e) { }
+  try { const kr = await fetch('/kk_products.json'); if (kr.ok) KK.products = await kr.json(); } catch (e) { }
   buildGround(); buildMallShell(); buildStores(); buildMallInterior(); buildLuckyWall(); buildKK(); kkPosters();
   setLoad('Building the city…', 0.55); await nextFrame();
   cricket(360, -120); hospital(360, -360); theatre(360, 120); school(360, 360);
   gym(-360, 360); kidsPark(-360, -120); foodStreet(-360, 120); busStand(-360, -360);
-  apartments(-120, -380, '🏢 PINKY RESIDENCY'); apartments(120, -380, '🏢 PINKY HEIGHTS');
+  apartments(-120, -380, '🏢 ' + HOSTU + ' RESIDENCY'); apartments(120, -380, '🏢 ' + HOSTU + ' HEIGHTS');
   for (const x of [-600, -360]) apartments(x, -620, '🏢 ROSE APARTMENTS');
   buildGifts();
   apartments(-120, -620, '🏢 SUNSHINE HOMES');
-  apartments(-600, -120, '🏢 PINKY GREENS'); apartments(-600, 120, '🏢 PINKY GARDENS'); apartments(-600, 360, '🏢 PALM VILLAS');
+  apartments(-600, -120, '🏢 ' + HOSTU + ' GREENS'); apartments(-600, 120, '🏢 ' + HOSTU + ' GARDENS'); apartments(-600, 360, '🏢 PALM VILLAS');
   lakePark(-600, -360); railway(-120); airport(); cityHall(120, 360); petrol(-120, 360); welcomeArch(); busStops(); beach();
   waterPark(WPARK.x, WPARK.z); hauntedHouse(HAUNT.x, HAUNT.z); zoo(ZOO.x, ZOO.z); emergency();
-  football(FOOT.x, FOOT.z, (SPECIALS[0] && SPECIALS[0].u) || '');
+  football(FOOT.x, FOOT.z, CONFIG.stadiumFan || (SPECIALS[0] && SPECIALS[0].u) || '');
   treeZone(-740, -740, -730, 740, 20, true); treeZone(-90, 280, -60, 330, 4);
-  place('🛍️ Kawaii Mall Entrance', 0, 238, 0, 205); place('⭐ Lucky Wall', LW.x, LW.z + 22, LW.x, LW.z); place('🍕 Mall Food Court', -114, 205, -114, 180); place('🏆 Mall name ideas', 40, 213.5, 40, 205);
-  place('🏢 PINKY RESIDENCY', -120, -280, -120, -380);
+  place('🛍️ ' + CONFIG.mallName + ' Entrance', 0, 238, 0, 205); place('⭐ Lucky Wall', LW.x, LW.z + 22, LW.x, LW.z); place('🍕 Mall Food Court', -114, 205, -114, 180); place('🏆 Mall name ideas', 40, 213.5, 40, 205);
+  place('🏢 ' + HOSTU + ' RESIDENCY', -120, -280, -120, -380);
   setLoad('Adding cars, buses, trains & planes…', 0.8); await nextFrame();
   buildTrees(); buildTraffic(); buildPlayer(); buildCoins(); buildBeam(); buildStage1(); buildBoat(); todayMissions(); buildVehicles(); buildPet(); if (ECON.veh && ECON.veh !== 'car') setVehicle(ECON.veh); buildSecondFloor(); buildFestivals(); applyLang(); applyGfx(); place('🎬 Mall Cinema (2nd floor)', -95 + S4X, -100, -120 + S4X, -150); place('🧸 Kids Play Area (2nd floor)', 125 + S4X, -100, 120 + S4X, -150); place('🛗 Mall Lift', GLIFT.x, GLIFT.z + 8, GLIFT.x, GLIFT.z);
   buildHome(); buildVilla(); buildEstate(); if (ECON.villa && !PLACES.find(p => p.villa)) PLACES.push({ name: '🏡 My villa', px: VILLA.door.x, pz: VILLA.door.z + 6, tx: VILLA.door.x, tz: VILLA.door.z, villa: true }); if (ECON.home) PLACES.push({ name: '🏠 My home', px: HOME.door.x, pz: HOME.door.z + 6, tx: HOME.door.x, tz: HOME.door.z, home: true });
@@ -3800,14 +3825,14 @@ async function boot() {
 const DAILY_COINS = [100, 150, 200, 300, 400, 500, 1000];
 const dayKeyIST = (t = Date.now()) => new Date(t + 19800000).toISOString().slice(0, 10);
 function dailyReward() {
-  const HI = SETTINGS.lang === 'en', T = (en, hi) => HI ? hi : en;
+  const HI = SETTINGS.lang === 'en', T = (en, hi, ml) => HI ? (INSTA ? (ml || en) : hi) : en;
   const today = dayKeyIST(), yest = dayKeyIST(Date.now() - 86400000);
   const first = !ECON.daily;
   // new stores since last visit (list of seen store IDs kept on this phone)
-  let seen = null; try { seen = JSON.parse(localStorage.getItem('kawai_seen') || 'null'); } catch (e) { }
+  let seen = null; try { seen = JSON.parse(localStorage.getItem(INSTA ? 'insta_seen' : 'kawai_seen') || 'null'); } catch (e) { }
   const live = STORES.filter(x => !x.vacant && x.u);
   const fresh = seen ? live.filter(x => !seen.includes(x.u)) : [];
-  try { localStorage.setItem('kawai_seen', JSON.stringify(live.map(x => x.u))); } catch (e) { }
+  try { localStorage.setItem(INSTA ? 'insta_seen' : 'kawai_seen', JSON.stringify(live.map(x => x.u))); } catch (e) { }
   if (first) { ECON.daily = today; ECON.streak = 1; saveEcon(true); toast('🪙 You have 500 coins! Shop, watch movies, take taxis'); return; }
   const newDay = ECON.daily !== today;
   if (!newDay && !fresh.length) return;
@@ -3838,7 +3863,7 @@ function dailyReward() {
       b.onclick = () => goToStore(x); nb.appendChild(b);
     });
   } else $('dNewWrap').style.display = 'none';
-  $('dOk').textContent = T('▶️ Play', '▶️ खेलो'); $('dOk').onclick = closeSheets;
+  $('dOk').textContent = T('▶️ Play', '▶️ खेलो', '▶️ കളിക്കൂ'); $('dOk').onclick = closeSheets;
   { const dd = $('dDouble'); if (newDay && got) { dd.style.display = ''; dd.textContent = T('🎬 Watch a video → get 🪙 ' + got + ' more', '🎬 वीडियो देखो → 🪙 ' + got + ' और पाओ'); dd.onclick = () => showRewarded(() => { dd.style.display = 'none'; earn(got, T('🎁 Daily reward doubled!', '🎁 इनाम डबल!')); }); } else dd.style.display = 'none'; }
   saveEcon(true); openSheet('dailySheet');
 }

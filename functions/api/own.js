@@ -19,12 +19,13 @@ export async function onRequestPost({ request, env }) {
   let b; try { b = await request.json(); } catch (e) { return bad('😢 Something went wrong'); }
   const id = String(b.id || '').replace(/^@/, '').toLowerCase().trim(), kind = b.kind;
   if (!okId(id)) return bad('✏️ Type your real Instagram ID');
-  if (kind !== 'store' && kind !== 'villa') return bad('😢 Something went wrong');
+  if (!['store', 'villa', 'istore', 'ivilla'].includes(kind)) return bad('😢 Something went wrong'); // i* = INSTA MALL (kawaiimallcity.com/insta-mall/)
+  const isStore = kind === 'store' || kind === 'istore';
   const name = clean(b.name, 32);
   if (name.length < 2) return bad('✏️ Type a name (at least 2 letters)');
   if (BAD.test(name)) return bad('🙅 Please choose a nicer name');
   let cat = null, items = [], style = null, slot = null;
-  if (kind === 'store') {
+  if (isStore) {
     cat = CATS.includes(b.cat) ? b.cat : 'General';
     items = (Array.isArray(b.items) ? b.items : []).slice(0, 6).map(i => ({ n: clean(i && i.n, 24), p: Math.max(1, Math.min(999, Math.round(Number(i && i.p) || 0))) })).filter(i => i.n.length >= 2);
     if (!items.length) return bad('🛍️ Add at least 1 product');
@@ -33,11 +34,11 @@ export async function onRequestPost({ request, env }) {
     style = Math.max(0, Math.min(9, Math.round(Number(b.style) || 0)));
   }
   const have = await db.prepare('SELECT 1 FROM owned WHERE id = ? AND kind = ?').bind(id, kind).first();
-  if (have) return json({ error: 'have', msg: kind === 'store' ? '✅ @' + id + ' already owns a store!' : '✅ @' + id + ' already owns a villa!', own: await list(db) }, 409);
+  if (have) return json({ error: 'have', msg: isStore ? '✅ @' + id + ' already owns a store!' : '✅ @' + id + ' already owns a villa!', own: await list(db) }, 409);
   const p = await db.prepare('SELECT coins FROM players WHERE id = ?').bind(id).first();
   if (!p || p.coins < PRICE) return json({ error: 'coins', msg: '😢 You need 🪙 ' + PRICE + ' coins (saved: ' + (p ? p.coins : 0) + '). Keep playing!' }, 402);
-  if (kind === 'villa') {
-    const used = (await db.prepare("SELECT slot FROM owned WHERE kind = 'villa'").all()).results.map(r => r.slot);
+  if (!isStore) {
+    const used = (await db.prepare('SELECT slot FROM owned WHERE kind = ?').bind(kind).all()).results.map(r => r.slot);
     for (let s = 0; s < MAX_VILLAS; s++) if (!used.includes(s)) { slot = s; break; }
     if (slot === null) return json({ error: 'full', msg: '😢 All villa plots are sold! New plots coming soon.' }, 409);
   }
