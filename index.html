@@ -300,7 +300,7 @@ const CONFIG = {
   cityName: 'Dream City',
   mallName: 'KAWAII MALL',
   mayor: 'partharora7958',
-  followers: 2630, followerGoal: 10000,
+  followers: 2634, followerGoal: 10000,
   lockOld: false, // old-page stores stay locked until the owner comments CLAIM (set s.ok=1 in stores.json)
   claimBy: '30 November',
   mallNameBy: '',
@@ -895,6 +895,13 @@ const GIFTS = [
   { u: "__kamlesh__soni__5853__001", t: 'shop', k: "jewellery shop", e: '💍', n: "Kamlesh Soni Jewellers", x: -80, z: 675, px: -80, pz: 690, face: 1, prop: 'lipstick', col: '#fff8e1', acc: '#ffb300', said: "Mujhe ek jewellery ki dukaan chahie mall ke bahar", asked: 1, street: 1 },
   { u: "avantika75220", t: 'shop', k: "chocolate shop", e: '🍫', n: "Avantika Chocolate", x: -57, z: 675, px: -57, pz: 690, face: 1, prop: 'choco', col: '#efebe9', acc: '#6d4c41', said: "Please mera store Mod Ke Bahar Avantika chocolate ant Avantika stationery and one job Avantika Hospital", asked: 1, street: 1 },
   { u: "daniyasaif17", t: 'shop', k: "pizza & chai shop", e: '🍕', n: "Daniya's Kulhad Pizza & Chai", x: -34, z: 675, px: -34, pz: 690, face: 1, prop: 'cup', col: '#ffe0b2', acc: '#e65100', said: "Didi please mera bahar kullad pizza & kadak desi chai ki shop kholdo please please please", asked: 1, street: 1 },
+  // 🛍️ Followers' Street row 3 (Dec 18): the strip between the railway and the beach road (z 720), one block west of row 2, fronts facing the road
+  { u: "moonlightx680", t: 'shop', k: "ice cream factory", e: '🍦', n: "The Ice Cream Factory", x: -458, z: 675, px: -458, pz: 690, face: 1, r3: 1, prop: 'bowl', col: '#e1f5fe', acc: '#29b6f6', said: "Api mujha ek shop chiya follower lekin mall ka bahir us dukaan ka name hoga the ice cream factory waha pa log khud ice cream bana saka plz", asked: 1, street: 1 },
+  { u: "gayatri.220578", t: 'shop', k: "wonderland shop", e: '🎀', n: "Sanchi's Wonderland", x: -435, z: 675, px: -435, pz: 690, face: 1, r3: 1, prop: 'teddy', col: '#fce4ec', acc: '#ff4fa3', said: "Di can you please make Sanchi's wonderland outside mall where we can explore new things and items; squishy, makeup, candy and many more please make it outside the Mall", asked: 1, street: 1 },
+  { u: "moonlit_daisy_14", t: 'shop', k: "hospital", e: '🏥', n: "Mirha's Hospital", x: -412, z: 675, px: -412, pz: 690, face: 1, r3: 1, prop: 'house', col: '#e0f7fa', acc: '#e53935', said: "Can I get Mirha's hospital out of mall please", asked: 1, street: 1 },
+  { u: "itx.simi_247", t: 'shop', k: "salon", e: '💇‍♀️', n: "Simran Salon", x: -389, z: 675, px: -389, pz: 690, face: 1, r3: 1, prop: 'lipstick', col: '#f3e5f5', acc: '#d81b60', said: "didi meri bhi Street pe shop khol do mera simran salon khol do plzz 🥹", asked: 1, street: 1 },
+  { u: "rajput._baisa789", t: 'shop', k: "street food stall", e: '🍢', n: "Baisa's Street Food", x: -366, z: 675, px: -366, pz: 690, face: 1, r3: 1, prop: 'plate', col: '#fff3e0', acc: '#fb8c00', said: "Muje bhi meri dukan bahar chahiye or wo bhi aap bolo ghe mera naam please please", asked: 1, street: 1 },
+  { u: "rajibkumar_das9", t: 'shop', k: "diamond shop", e: '💎', n: "Ruby's Diamond Shop", x: -343, z: 675, px: -343, pz: 690, face: 1, r3: 1, prop: 'lipstick', col: '#ede7f6', acc: '#7e57c2', said: "Didi mujhe mall ke bahar chahiye tha - Ruby's Diamond shop 💎 | mene to aapko mall ke bahar, city ke pas me banane ko bola tha shop ko 😢", asked: 1, street: 1 },
   { u: 'aliza_ajmal12', t: 'airport', k: 'airport', e: '✈️', n: 'Aliza International Airport', x: 522, z: 0, px: 470, pz: 0, said: 'Plz mera airport plzzzz', built: 1 },
 ];
 if (INSTA) { GIFTS.length = 0; try { const r = await fetch(CONFIG.data + 'gifts.json', { cache: 'no-store' }); if (r.ok) GIFTS.push(...(await r.json())); } catch (e) { } }
@@ -1004,7 +1011,7 @@ function buildGifts() {
     }
     if (!g.built) place(g.e + ' ' + g.n + ' (@' + g.u + ')', g.px, g.pz, g.x, g.z);
   }
-  { const st = GIFTS.filter(g => g.street), r1 = st.filter(g => !g.face), r2 = st.filter(g => g.face); if (r1.length) place('🛍️ Followers’ Street (' + st.length + ' shops)', (r1[0].x + r1[r1.length - 1].x) / 2, 492, (r1[0].x + r1[r1.length - 1].x) / 2, 506); if (r2.length) place('🛍️ Followers’ Street • row 2 (' + r2.length + ' shops)', (r2[0].x + r2[r2.length - 1].x) / 2, 692, (r2[0].x + r2[r2.length - 1].x) / 2, 675); }
+  { const st = GIFTS.filter(g => g.street), r1 = st.filter(g => !g.face), r2 = st.filter(g => g.face && !g.r3), r3 = st.filter(g => g.r3); if (r1.length) place('🛍️ Followers’ Street (' + st.length + ' shops)', (r1[0].x + r1[r1.length - 1].x) / 2, 492, (r1[0].x + r1[r1.length - 1].x) / 2, 506); if (r2.length) place('🛍️ Followers’ Street • row 2 (' + r2.length + ' shops)', (r2[0].x + r2[r2.length - 1].x) / 2, 692, (r2[0].x + r2[r2.length - 1].x) / 2, 675); if (r3.length) place('🛍️ Followers’ Street • row 3 (' + r3.length + ' shops)', (r3[0].x + r3[r3.length - 1].x) / 2, 692, (r3[0].x + r3[r3.length - 1].x) / 2, 675); }
 }
 function goGift(g) { closeSheets(); teleport(g.px, g.pz, g.x, g.z); setTimeout(() => openGift(g), 300); }
 let giftSeen = null;
