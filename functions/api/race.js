@@ -6,6 +6,9 @@
 import { json, okId, dayIST } from './_util.js';
 export const GOAL = 100000;
 export const monthIST = (t = Date.now()) => dayIST(t).slice(0, 7);
+// Dec 2026: "first to 1 lakh wins". From Jan 2027 (Ali, 2026-12-18): MOST race coins at the end of the month wins — nobody "finishes" early.
+export const raceMode = m => (m <= '2026-12' ? 'first' : 'top');
+const prevMonth = m => { const y = +m.slice(0, 4), mo = +m.slice(5, 7); return mo === 1 ? (y - 1) + '-12' : y + '-' + String(mo - 1).padStart(2, '0'); };
 export async function ensureRace(db) {
   await db.prepare('CREATE TABLE IF NOT EXISTS race (month TEXT, id TEXT, earned INTEGER DEFAULT 0, active REAL DEFAULT 0, days INTEGER DEFAULT 0, lastday TEXT, updated INTEGER, finished INTEGER, carry INTEGER DEFAULT 0, PRIMARY KEY (month, id))').run();
 }
@@ -27,7 +30,7 @@ export async function addRace(db, id, delta) {
   const days = (r.days || 0) + (r.lastday !== today ? 1 : 0);
   const cap = Math.round(600 * active + 1200 * days + 1000) + (r.carry || 0); // anti-cheat: nobody can earn faster than real play allows (coins merged from the Lucky Wall sit on top)
   const earned = Math.max(r.earned || 0, Math.min((r.earned || 0) + Math.max(0, Math.floor(delta)), cap)); // never lower a count (e.g. after a manual recount)
-  const finished = earned >= GOAL ? now : null;
+  const finished = (raceMode(m) === 'first' && earned >= GOAL) ? now : null;
   await db.prepare('UPDATE race SET earned = ?, active = ?, days = ?, lastday = ?, updated = ?, finished = ? WHERE month = ? AND id = ?').bind(earned, active, days, today, now, finished, m, id).run();
 }
 export async function onRequestGet({ request, env }) {
@@ -37,5 +40,8 @@ export async function onRequestGet({ request, env }) {
   const win = await env.DB.prepare('SELECT id, finished AS at FROM race WHERE month = ? AND finished IS NOT NULL ORDER BY finished ASC LIMIT 3').bind(m).all();
   let mine = null;
   if (okId(me)) { const r = await env.DB.prepare('SELECT earned, finished FROM race WHERE month = ? AND id = ?').bind(m, me).first(); if (r) { const above = await env.DB.prepare('SELECT COUNT(*) AS n FROM race WHERE month = ? AND earned > ?').bind(m, r.earned).first(); mine = { e: r.earned, done: !!r.finished, rank: (above ? above.n : 0) + 1 }; } }
-  return json({ month: m, goal: GOAL, top: top.results, winners: win.results, me: mine });
+  let last = [];
+  const pm = prevMonth(m);
+  if (raceMode(pm) === 'top') last = (await env.DB.prepare('SELECT id, earned AS e FROM race WHERE month = ? AND earned > 0 ORDER BY earned DESC LIMIT 3').bind(pm).all()).results;
+  return json({ month: m, mode: raceMode(m), goal: raceMode(m) === 'first' ? GOAL : null, top: top.results, winners: win.results, me: mine, last });
 }
