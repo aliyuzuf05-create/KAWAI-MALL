@@ -3254,7 +3254,12 @@ function updateCamera(dt, snap) {
 let last = performance.now(), frame = 0;
 function loop(now) {
   requestAnimationFrame(loop);
-  if (RUSH.on || window.__cafeOn) { last = now; return; } // the Sale Rush mini-game or the Game Café is on screen: the city sleeps
+  if (RUSH.on || window.__cafeOn) { // the Sale Rush mini-game or the Game Café is on screen: the city sleeps,
+    // but keep syncing coins every 30 s so the 1 Lakh Race counts this play time (it used to count only 0.5 min per Rush/Café session)
+    const sdt = Math.min(1, (now - last) / 1000); last = now;
+    if ((SYNC.t += sdt) > 30) { SYNC.t = 0; if (ECON.me) syncBoard(true); }
+    return;
+  }
   const dt = Math.min(0.05, (now - last) / 1000); last = now; frame++;
   let jx = joy.x, jy = joy.y;
   if (keys.KeyA || keys.ArrowLeft) jx = -1; if (keys.KeyD || keys.ArrowRight) jx = 1; if (keys.KeyW || keys.ArrowUp) jy = 1; if (keys.KeyS || keys.ArrowDown) jy = -1;

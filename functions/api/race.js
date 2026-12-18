@@ -25,8 +25,8 @@ export async function addRace(db, id, delta) {
   const gap = Math.max(0, (now - (r.updated || now)) / 60000);
   const active = (r.active || 0) + (gap <= 2 ? gap : 0.5); // only time spent playing counts
   const days = (r.days || 0) + (r.lastday !== today ? 1 : 0);
-  const cap = Math.round(250 * active + 1200 * days + 1000) + (r.carry || 0); // anti-cheat: nobody can earn faster than real play allows (coins merged from the Lucky Wall sit on top)
-  const earned = Math.min((r.earned || 0) + Math.max(0, Math.floor(delta)), cap);
+  const cap = Math.round(600 * active + 1200 * days + 1000) + (r.carry || 0); // anti-cheat: nobody can earn faster than real play allows (coins merged from the Lucky Wall sit on top)
+  const earned = Math.max(r.earned || 0, Math.min((r.earned || 0) + Math.max(0, Math.floor(delta)), cap)); // never lower a count (e.g. after a manual recount)
   const finished = earned >= GOAL ? now : null;
   await db.prepare('UPDATE race SET earned = ?, active = ?, days = ?, lastday = ?, updated = ?, finished = ? WHERE month = ? AND id = ?').bind(earned, active, days, today, now, finished, m, id).run();
 }
