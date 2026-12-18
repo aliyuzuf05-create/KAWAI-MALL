@@ -26,6 +26,21 @@ export async function onRequestPost({ request, env }) {
     coins = Math.min(coins, old.coins + 400 + Math.round(600 * mins));
     if (coins !== old.coins) await env.DB.prepare('UPDATE players SET coins = ?, updated = ? WHERE id = ?').bind(coins, now, id).run();
     try { await addRace(env.DB, id, coins - old.coins); } catch (e) { }
+    try { await logCoins(env.DB, id, Math.floor(Number(b.coins)) - old.coins, coins - old.coins, coins, b.src, now); } catch (e) { }
   }
   return json(await board(env.DB));
+}
+
+// 🧾 coin history: every sync that changes coins is saved (how many the phone claimed, how many the server accepted, and from which games),
+// so any race score can be checked later. Kept for 60 days.
+async function logCoins(db, id, claimed, accepted, coins, src, now) {
+  if (!claimed && !accepted) return;
+  const s = {}; if (src && typeof src === 'object') for (const k of ['rush', 'cafe', 'city']) { const v = Math.floor(Number(src[k])); if (v > 0) s[k] = Math.min(v, 1e6); }
+  const ins = () => db.prepare('INSERT INTO coinlog (id, t, claimed, accepted, coins, src) VALUES (?, ?, ?, ?, ?, ?)').bind(id, now, claimed, accepted, coins, JSON.stringify(s)).run();
+  try { await ins(); } catch (e) {
+    await db.prepare('CREATE TABLE IF NOT EXISTS coinlog (id TEXT, t INTEGER, claimed INTEGER, accepted INTEGER, coins INTEGER, src TEXT)').run();
+    await db.prepare('CREATE INDEX IF NOT EXISTS coinlog_id_t ON coinlog (id, t)').run();
+    await ins();
+  }
+  if (Math.random() < 0.01) await db.prepare('DELETE FROM coinlog WHERE t < ?').bind(now - 60 * 86400000).run();
 }

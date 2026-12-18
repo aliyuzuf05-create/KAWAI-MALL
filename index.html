@@ -1463,13 +1463,16 @@ function renderLucky() {
 function openLucky() { renderLucky(); openSheet('lucky'); statsCall().then(() => { const el = $('luckyNames'); if (STATS.online && el) { const d = document.createElement('div'); d.className = 'muted'; d.style.width = '100%'; d.textContent = '🙋 ' + STATS.today + ' players today • ' + STATS.total + ' total'; el.prepend(d); } }); syncBoard(true).then(() => loadRace()).then(renderLucky); }
 async function syncBoard(post) {
   try {
-    const opt = (post && ECON.me) ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: ECON.me, coins: ECON.coins }), keepalive: true } : {};
+    const opt = (post && ECON.me) ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: ECON.me, coins: ECON.coins, src: { ...SRC } }), keepalive: true } : {};
+    const sent = (post && ECON.me) ? { ...SRC } : null;
     const res = await fetch('/api/leaderboard', opt); if (!res.ok && res.status !== 403) throw 0; const j = await res.json(); if (!j.top) throw 0;
+    if (sent) for (const k in sent) { SRC[k] = (SRC[k] || 0) - sent[k]; if (SRC[k] <= 0) delete SRC[k]; }
     lucky = j.top.map(t => t.id); LBC = {}; LBD = {}; j.top.forEach(t => { LBC[t.id] = t.c; LBD[t.id] = !!t.done; }); LB_ONLINE = true; LB_PLAYERS = j.players || 0; SYNC.last = ECON.coins;
   } catch (e) { LB_ONLINE = false; if (ECON.me) { lucky = [ECON.me]; LBC = { [ECON.me]: RACE.d && RACE.d.me ? RACE.d.me.e : 0 }; } }
   drawLucky(); if (post && typeof loadRace === 'function') loadRace();
 }
 const SYNC = { last: -1, t: 0, income: 0 };
+const SRC = {}; // coins earned since the last sync, by where they came from (rush / cafe / city) — saved in the server's coin history
 $('lPick').onclick = () => { const pool = STORES.filter(s => !s.vacant && !lucky.includes(s.u)); if (!pool.length) return; const s = pool[Math.floor(Math.random() * pool.length)]; addLucky(s.u); };
 $('lClear').onclick = () => { lucky = []; drawLucky(); renderLucky(); };
 $('lGo').onclick = () => { closeSheets(); teleport(LW.x, LW.z + 22, LW.x, LW.z); };
@@ -1598,7 +1601,7 @@ function sfx(kind) {
   if (kind === 'eat') { for (let i = 0; i < 3; i++) burst(0.06, 700 + i * 150, 0.08); }
   if (kind === 'no') { tone(220, t, 0.25, 'square', 0.05); }
 }
-function earn(n, why) { ECON.coins += n; saveEcon(true); updateWallet(); sfx('coin'); if (why) toast('🪙 +' + n + ' • ' + why); }
+function earn(n, why) { try { const k = (typeof RUSH !== 'undefined' && RUSH.on) ? 'rush' : window.__cafeOn ? 'cafe' : 'city'; SRC[k] = (SRC[k] || 0) + n; } catch (e) { } ECON.coins += n; saveEcon(true); updateWallet(); sfx('coin'); if (why) toast('🪙 +' + n + ' • ' + why); }
 function pay(n) { if (ECON.coins < n) { sfx('no'); toast('😢 Not enough coins! 🪙 ' + ECON.coins + ' only — pick up gold coins on the roads'); return false; } ECON.coins -= n; saveEcon(true); updateWallet(); return true; }
 function updateWallet() { const hh = Math.floor(WORLD.hour || 0), mm = Math.floor(((WORLD.hour || 0) % 1) * 60); $('wallet').textContent = (WORLD.rain > 0.5 ? '🌧️ ' : (WORLD.light < 0.4 ? '🌙 ' : '☀️ ')) + String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0') + '  •  🪙 ' + ECON.coins + '  •  ⚡ ' + Math.round(ECON.energy) + (player.drive ? '  •  ⛽ ' + Math.round(ECON.fuel) + '%' : ''); }
 const GOODS = {
