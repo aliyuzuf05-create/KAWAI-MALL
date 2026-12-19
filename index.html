@@ -300,7 +300,7 @@ const CONFIG = {
   cityName: 'Dream City',
   mallName: 'KAWAII MALL',
   mayor: 'partharora7958',
-  followers: 2634, followerGoal: 10000,
+  followers: 2663, followerGoal: 10000,
   lockOld: false, // old-page stores stay locked until the owner comments CLAIM (set s.ok=1 in stores.json)
   claimBy: '30 November',
   mallNameBy: '',
@@ -900,7 +900,7 @@ const GIFTS = [
   { u: "varun3862", t: 'shop', k: "kiwi store", e: '🥝', n: "Varun's Kiwi Store", x: -149, z: 675, px: -149, pz: 690, face: 1, prop: 'bowl', col: '#dcedc8', acc: '#7cb342', said: "Please my Kiwi store outside mall", asked: 1, street: 1 },
   { u: "parulashi", t: 'shop', k: "clothes shop", e: '👗', n: "Parul's Clothes Shop", x: -126, z: 675, px: -126, pz: 690, face: 1, prop: 'lipstick', col: '#f3e5f5', acc: '#ab47bc', said: "Didi please meri bhi bahar shop bana do na please meri shop ko mall se bahar laga do ❤️❤️", asked: 1, street: 1 },
   { u: "__diiiiyaa", t: 'shop', k: "old age home", e: '🏡', n: "Our Family Old Age Home", x: -103, z: 675, px: -103, pz: 690, face: 1, prop: 'house', col: '#fff3e0', acc: '#ff7043', said: "Mujhe ek old age home chahiye mall k bahar Name : our family", asked: 1, street: 1 },
-  { u: "__kamlesh__soni__5853__001", t: 'shop', k: "jewellery shop", e: '💍', n: "Kamlesh Soni Jewellers", x: -80, z: 675, px: -80, pz: 690, face: 1, prop: 'lipstick', col: '#fff8e1', acc: '#ffb300', said: "Mujhe ek jewellery ki dukaan chahie mall ke bahar", asked: 1, street: 1 },
+  { u: "__kamlesh__soni__5853__001__", t: 'shop', k: "jewellery shop", e: '💍', n: "Kamlesh Soni Jewellers", x: -80, z: 675, px: -80, pz: 690, face: 1, prop: 'lipstick', col: '#fff8e1', acc: '#ffb300', said: "Mujhe ek jewellery ki dukaan chahie mall ke bahar", asked: 1, street: 1 },
   { u: "avantika75220", t: 'shop', k: "chocolate shop", e: '🍫', n: "Avantika Chocolate", x: -57, z: 675, px: -57, pz: 690, face: 1, prop: 'choco', col: '#efebe9', acc: '#6d4c41', said: "Please mera store Mod Ke Bahar Avantika chocolate ant Avantika stationery and one job Avantika Hospital", asked: 1, street: 1 },
   { u: "daniyasaif17", t: 'shop', k: "pizza & chai shop", e: '🍕', n: "Daniya's Kulhad Pizza & Chai", x: -34, z: 675, px: -34, pz: 690, face: 1, prop: 'cup', col: '#ffe0b2', acc: '#e65100', said: "Didi please mera bahar kullad pizza & kadak desi chai ki shop kholdo please please please", asked: 1, street: 1 },
   // 🛍️ Followers' Street row 3 (Dec 18): the strip between the railway and the beach road (z 720), one block west of row 2, fronts facing the road
@@ -910,6 +910,7 @@ const GIFTS = [
   { u: "itx.simi_247", t: 'shop', k: "salon", e: '💇‍♀️', n: "Simran Salon", x: -389, z: 675, px: -389, pz: 690, face: 1, r3: 1, prop: 'lipstick', col: '#f3e5f5', acc: '#d81b60', said: "didi meri bhi Street pe shop khol do mera simran salon khol do plzz 🥹", asked: 1, street: 1 },
   { u: "rajput._baisa789", t: 'shop', k: "street food stall", e: '🍢', n: "Baisa's Street Food", x: -366, z: 675, px: -366, pz: 690, face: 1, r3: 1, prop: 'plate', col: '#fff3e0', acc: '#fb8c00', said: "Muje bhi meri dukan bahar chahiye or wo bhi aap bolo ghe mera naam please please", asked: 1, street: 1 },
   { u: "rajibkumar_das9", t: 'shop', k: "diamond shop", e: '💎', n: "Ruby's Diamond Shop", x: -343, z: 675, px: -343, pz: 690, face: 1, r3: 1, prop: 'lipstick', col: '#ede7f6', acc: '#7e57c2', said: "Didi mujhe mall ke bahar chahiye tha - Ruby's Diamond shop 💎 | mene to aapko mall ke bahar, city ke pas me banane ko bola tha shop ko 😢", asked: 1, street: 1 },
+  { u: "official_bani_jatavni", t: 'shop', k: "trampoline park", e: '🤸', n: "Bani's Trampoline Park", x: -320, z: 675, px: -320, pz: 690, face: 1, r3: 1, prop: 'house', col: '#e1f5fe', acc: '#ff4fa3', said: "Mera na please mera na trampoline park khol do please bharr men road pa plsss bss ek trampoline or bhar", asked: 1, street: 1 },
   { u: 'aliza_ajmal12', t: 'airport', k: 'airport', e: '✈️', n: 'Aliza International Airport', x: 522, z: 0, px: 470, pz: 0, said: 'Plz mera airport plzzzz', built: 1 },
 ];
 if (INSTA) { GIFTS.length = 0; try { const r = await fetch(CONFIG.data + 'gifts.json', { cache: 'no-store' }); if (r.ok) GIFTS.push(...(await r.json())); } catch (e) { } }
