@@ -1,4 +1,5 @@
 // 🎁 Secret Box Hunt — which store hides the box, the code and the hints live in D1 (table "secretbox"), never in this public repo.
+// A row may have an optional "starts" (ISO time): the round stays hidden (on: false) until then.
 // GET  -> { on, k, hint0, hintsTotal, ends, finds }      k = the store id, lightly scrambled (so the box can be drawn)
 // POST { hint: i }   -> { hint } (or { beam: true } for the last hint)
 // POST { store: id } -> { code } when the player opens the box in the right store
@@ -11,6 +12,7 @@ async function current(db) {
   const r = await db.prepare('SELECT * FROM secretbox WHERE active = 1 ORDER BY id DESC LIMIT 1').first();
   if (!r) return null;
   if (r.ends && Date.now() > Date.parse(r.ends)) return null;
+  if (r.starts && Date.now() < Date.parse(r.starts)) return null; // optional start time (column added by hand): hidden until then
   let hints = []; try { hints = JSON.parse(r.hints || '[]'); } catch (e) { }
   if (!hints.length && r.hint) hints = [r.hint];
   return { ...r, hints };
