@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <script>
+/* on a test link (….kawai-mall.pages.dev) nothing is ever written to the real race, coins or stores */
+if (/\.kawai-mall\.pages\.dev$/.test(location.hostname)) { var realFetch = window.fetch; window.fetch = function (u, o) { if (o && /post/i.test(o.method || '') && String(u).indexOf('/api/') >= 0) return Promise.reject(new Error('test site: not saved')); return realFetch.apply(this, arguments); }; }
 /* move players from the old link to kawaiimallcity.com, carrying their saved progress (coins, home, pets, streak) */
 (function () { try {
   var NEW = 'kawaiimallcity.com';
@@ -632,7 +634,7 @@ function nlTreeMeshes(list) { // list: [x, z, scale, kind]
   G.forEach((g, k) => { const l = list.filter(t => t[3] === k).map(t => [t[0], 0, t[1], t[2], (t[0] * 7 + t[1]) % 6]); if (l.length) nlScatter(g, LAMBERT, l); });
 }
 function buildStreetTrees() {
-  const doors = [...PLACES, ...GIFTS, ...[HOME, VILLA, TWR].map(o => ({ px: o.door.x, pz: o.door.z + 24 }))].filter(p => p.px !== undefined), free = (x, z, r) => !doors.some(p => Math.hypot(p.px - x, p.pz - z) < 9) && !resolve({ x, z }, r), far = v => LINES.every(l => Math.abs(v - l) > 15), T = [], F = []; let n = 0;
+  const doors = [...PLACES, ...GIFTS, ...[HOME, VILLA, TWR].map(o => ({ px: o.door.x, pz: o.door.z + 24 }))].filter(p => p.px !== undefined), free = (x, z, r) => !doors.some(p => Math.hypot(p.px - x, p.pz - z) < 9) && !(Math.abs(x) < 28 && Math.abs(z - 280) < 13) && !resolve({ x, z }, r), far = v => LINES.every(l => Math.abs(v - l) > 15), T = [], F = []; let n = 0;
   for (const z of [...Array(20).keys()].map(i => 264 + i * 24)) for (const k of [-1, 1]) for (const s of [1, -1]) { const q = z * s; if (far(q) && Math.abs(q) < 700 && free(k * 15.5, q, 2.2)) T.push([k * 15.5, q, 0.95 + (n % 3) * 0.1, n % 5 === 4 ? 2 : 1]); n++; }
   for (const L of LINES) for (let v = -696; v < 700; v += 32) for (const k of [-1, 1]) { n++; if (!far(v)) continue; if (L !== 0 && free(L + k * 15.5, v, 2.4)) T.push([L + k * 15.5, v, 0.8 + (n % 4) * 0.08, n % 6 === 0 ? 1 : n % 11 === 0 ? 2 : 0]); if (v < 470 && !(L === 0 && Math.abs(v) < 250) && free(v, L + k * 15.5, 2.4)) T.push([v, L + k * 15.5, 0.8 + (n % 4) * 0.08, n % 6 === 0 ? 1 : n % 11 === 0 ? 2 : 0]); }
   T.forEach(t => addCol(t[0], t[1], 1, 1)); NL_TREES.push(...T);
@@ -1705,6 +1707,7 @@ canvas.addEventListener('pointercancel', e => { if (e.pointerId === drag.id) dra
 canvas.addEventListener('wheel', e => { cam.dist = Math.min(60, Math.max(6, cam.dist * (1 + Math.sign(e.deltaY) * 0.1))); }, { passive: true });
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
 function tap(x, y) {
+  if (MULTI && MULTI.tap(x, y)) return;
   ndc.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
   const hits = ray.intersectObjects([...signMeshes, lwMesh, KK.sign, ...(bdMesh ? [bdMesh] : [])], false);
   if (hits.length && hits[0].object === KK.sign) { openKK(); return; }
@@ -1852,7 +1855,7 @@ const midi = n => 440 * Math.pow(2, (n - 69) / 12);
 const MEL = [76, 79, 81, 79, 76, 74, 72, 74, 76, 79, 84, 81, 79, 0, 76, 0, 74, 76, 79, 76, 74, 72, 69, 72, 74, 76, 72, 74, 72, 0, 0, 0];
 const CHORDS = [[48, 60, 64, 67], [45, 57, 60, 64], [41, 53, 57, 60], [43, 55, 59, 62]];
 function scheduleMusic() {
-  const c = SND.ctx, E = 60 / 104 / 2;
+  const c = SND.ctx, E = 60 / 104 / 2; if (window.__partyNear) { SND.next = c.currentTime; return; } // the party has its own music
   if (SND.next < c.currentTime - 0.5) SND.next = c.currentTime + 0.05;
   while (SND.next < c.currentTime + 0.25) {
     const s = SND.step % 32, t = SND.next, bar = Math.floor(s / 8) % 4;
@@ -1929,7 +1932,7 @@ function sfx(kind) {
   if (kind === 'eat') { for (let i = 0; i < 3; i++) burst(0.06, 700 + i * 150, 0.08); }
   if (kind === 'no') { tone(220, t, 0.25, 'square', 0.05); }
 }
-function earn(n, why) { try { const k = (typeof RUSH !== 'undefined' && RUSH.on) ? 'rush' : window.__cafeOn ? 'cafe' : 'city'; SRC[k] = (SRC[k] || 0) + n; } catch (e) { } ECON.coins += n; saveEcon(true); updateWallet(); sfx('coin'); if (why) toast('🪙 +' + n + ' • ' + why); }
+function earn(n, why) { try { const k = (typeof RUSH !== 'undefined' && RUSH.on) ? 'rush' : window.__cafeOn ? 'cafe' : 'city'; if (window.__party && k === 'city' && why && !/^(🎬|🎁|🎯)/.test(why) && n > 0 && n <= 300) { n *= 2; why += ' • 🎉 x2'; } SRC[k] = (SRC[k] || 0) + n; } catch (e) { } ECON.coins += n; saveEcon(true); updateWallet(); sfx('coin'); if (why) toast('🪙 +' + n + ' • ' + why); }
 function pay(n) { if (ECON.coins < n) { sfx('no'); toast('😢 Not enough coins! 🪙 ' + ECON.coins + ' only — pick up gold coins on the roads'); return false; } ECON.coins -= n; saveEcon(true); updateWallet(); return true; }
 function updateWallet() { const hh = Math.floor(WORLD.hour || 0), mm = Math.floor(((WORLD.hour || 0) % 1) * 60); $('coinN').textContent = ECON.coins.toLocaleString('en-IN'); $('wallet').textContent = (WORLD.rain > 0.5 ? '🌧️ ' : (WORLD.light < 0.4 ? '🌙 ' : '☀️ ')) + String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0') + '  •  ⚡ ' + Math.round(ECON.energy) + (player.drive ? '  •  ⛽ ' + Math.round(ECON.fuel) + '%' : ''); }
 const GOODS = {
@@ -2338,6 +2341,7 @@ const COCO = { x: 0, z: 0 };
 var missionTick = null;
 function sunInfo() {
   if (WORLD.alwaysDay) return { e: 0.8, hour: 11 };
+  if (window.__party) return { e: -0.5, hour: 20 }; // it is always night at the Mall Party
   const f = (((performance.now() / 1000 - WORLD.t0) / WORLD.dayLen) % 1 + 1) % 1; // 0 = 6am
   return { e: Math.sin(f * Math.PI * 2), hour: (6 + f * 24) % 24 };
 }
@@ -3093,7 +3097,7 @@ const UI_ML = {
   hSearch: '🔍 കട കണ്ടെത്തൂ', hPlaces: '🚕 ടാക്സി വിളിക്കൂ', hLucky: '⭐ ലക്കി വാൾ • 1 ലക്ഷം റേസ്', hBag: '🎒 എന്റെ ബാഗ്', hJobs: '💼 ജോലി ചെയ്ത് കോയിൻ നേടൂ',
   cInsta: '📸 Instagram തുറക്കൂ',
 };
-function applyLang() { const i = SETTINGS.lang === 'en' ? 1 : 0; for (const id in UI_TXT) { const el = $(id); if (el) el.textContent = (INSTA && i) ? (UI_ML[id] || UI_TXT[id][0]) : UI_TXT[id][i]; } $('q').placeholder = i ? (INSTA ? 'Instagram ID അല്ലെങ്കിൽ കടയുടെ പേര്…' : 'Instagram ID या दुकान का नाम लिखो…') : 'Type Instagram ID or shop name…'; }
+function applyLang() { const i = SETTINGS.lang === 'en' ? 1 : 0; for (const id in UI_TXT) { const el = $(id); if (el) el.textContent = (INSTA && i) ? (UI_ML[id] || UI_TXT[id][0]) : UI_TXT[id][i]; } $('q').placeholder = i ? (INSTA ? 'Instagram ID അല്ലെങ്കിൽ കടയുടെ പേര്…' : 'Instagram ID या दुकान का नाम लिखो…') : 'Type Instagram ID or shop name…'; if (typeof MULTI !== 'undefined' && MULTI) MULTI.texts(); }
 function applyGfx() {
   const low = SETTINGS.gfx === 'low', ultra = low && PERF.ultra; renderer.setPixelRatio(ultra ? 0.75 : low ? 1 : Math.min(devicePixelRatio, 1.5)); renderer.setSize(innerWidth, innerHeight);
   camera.far = ultra ? 520 : low ? 800 : 1300; if (scene.fog) scene.fog.far = Math.min(scene.fog.far, camera.far); camera.updateProjectionMatrix(); if (clouds) clouds.visible = !low; GFX_LOW = low; lookGfx(low);
@@ -3560,6 +3564,7 @@ function drawMapBg() {
 function drawMini() {
   mctx.drawImage(mapBg, 0, 0); const p = player.drive ? car.pos : player.pos; const x = toM(p.x), y = toM(p.z);
   if (JOB && JOB.tx !== undefined && JOB.type !== 'hunt') { mctx.fillStyle = '#ffe066'; mctx.strokeStyle = '#e0328a'; mctx.lineWidth = 2; mctx.beginPath(); mctx.arc(toM(JOB.tx), toM(JOB.tz), 6, 0, 7); mctx.fill(); mctx.stroke(); }
+  if (MULTI) MULTI.onMap(mctx, toM);
   mctx.save(); mctx.translate(x, y); mctx.rotate(-cam.yaw); mctx.fillStyle = '#fff'; mctx.strokeStyle = '#e0328a'; mctx.lineWidth = 3;
   mctx.beginPath(); mctx.moveTo(0, -11); mctx.lineTo(8, 8); mctx.lineTo(0, 4); mctx.lineTo(-8, 8); mctx.closePath(); mctx.fill(); mctx.stroke(); mctx.restore();
 }
@@ -3667,6 +3672,7 @@ function loop(now) {
   if (frame % 10 === 0) updateProductLOD();
   boardUpdate();
   if ((whereT += dt) > 0.5) { whereT = 0; $('where').textContent = whereAmI(player.drive ? car.pos : player.pos); }
+  if (MULTI) try { MULTI.tick(dt, now / 1000); } catch (e) { console.error(e); MULTI = null; }
   perfWatch(dt);
   renderer.render(scene, camera);
 }
@@ -4136,6 +4142,16 @@ async function openCafe(game) {
 }
 { const b = document.getElementById('bCafe'); if (b) b.onclick = () => openCafe(); }
 
+/* ================= 👥 MULTIPLAYER (code in multi.js, server in live-server/worker.js) ================= */
+let MULTI = null;
+async function startMulti() {
+  try {
+    const m = await import('/multi.js?v=1');
+    MULTI = m.createMulti({ scene, camera, player, car, cam, ECON, T, toast, Batch, LAMBERT, LOOK: LOOK_OPTS, SND, INSTA, FONT, STORES: () => STORES, sheets, openSheet, closeSheets, teleport, goToStore, toggleDrive, earn, saveEcon, tone, addCol, away: () => TWR.on, light: () => WORLD.light === undefined ? 1 : WORLD.light,
+      vehicle: (kind, col) => { if (kind) return new THREE.Mesh(vehMeshes[kind === 1 ? 'scooter' : 'bike'].geometry, LAMBERT); const g = carGeo(), c = g.attributes.color; _c.set(col); for (let i = 0; i < c.count; i++) if (c.getX(i) > 0.95 && c.getY(i) > 0.95 && c.getZ(i) > 0.95) c.setXYZ(i, _c.r, _c.g, _c.b); const me = new THREE.Mesh(g, LAMBERT); me.castShadow = true; return me; } });
+  } catch (e) { console.error('multiplayer off:', e); }
+}
+
 /* ================= BOOT ================= */
 async function boot() {
   $('cityTitle').textContent = '🏙️ ' + CONFIG.cityName;
@@ -4187,6 +4203,7 @@ async function boot() {
   toast('👋 ' + CONFIG.mallName + ' — welcome! Tap 🏪 to find your store');
   const today = new Date().toISOString().slice(0, 10); updateWallet(); syncBoard(!!ECON.me);
   setTimeout(dailyReward, 2600);
+  startMulti();
 }
 
 /* ---- 🎁 daily streak reward + 🆕 new stores since last visit ---- */
