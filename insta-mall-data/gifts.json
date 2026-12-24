@@ -207,5 +207,24 @@
   "acc": "#fb8c00",
   "asked": 1,
   "street": 1
+ },
+ {
+  "u": "jestinaj__essy_",
+  "e": "🏥",
+  "n": "Justina's Hospital",
+  "said": "Justinas hospital pls",
+  "ml": "ജസ്റ്റീനയുടെ ഹോസ്പിറ്റൽ",
+  "t": "shop",
+  "k": "hospital",
+  "x": -218,
+  "z": 675,
+  "px": -218,
+  "pz": 690,
+  "face": 1,
+  "prop": "house",
+  "col": "#e0f7fa",
+  "acc": "#e53935",
+  "asked": 1,
+  "street": 1
  }
 ]
