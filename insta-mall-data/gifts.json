@@ -226,5 +226,24 @@
   "acc": "#e53935",
   "asked": 1,
   "street": 1
+ },
+ {
+  "u": "shamnacshareef",
+  "e": "🏟️",
+  "n": "Remin's Football Stadium",
+  "said": "REmin, s football stadium",
+  "ml": "റെമിന്റെ ഫുട്ബോൾ സ്റ്റേഡിയം",
+  "t": "shop",
+  "k": "football stadium",
+  "x": -195,
+  "z": 675,
+  "px": -195,
+  "pz": 690,
+  "face": 1,
+  "prop": "ball",
+  "col": "#c8e6c9",
+  "acc": "#2e7d32",
+  "asked": 1,
+  "street": 1
  }
 ]
