@@ -342,7 +342,7 @@ const CONFIG = {
   cityName: 'Dream City',
   mallName: 'KAWAII MALL',
   mayor: 'partharora7958',
-  followers: 2785, followerGoal: 10000,
+  followers: 2804, followerGoal: 10000,
   lockOld: false, // old-page stores stay locked until the owner comments CLAIM (set s.ok=1 in stores.json)
   claimBy: '30 November',
   mallNameBy: '',
@@ -857,7 +857,7 @@ function apartments(cx, cz, title, building_ = true) {
 const MALL = { x0: -205, x1: 205, z0: -205, z1: 215, wallH: 13 };
 const STORE_W = 8, STORE_D = 10, STORE_H = 7.5, PER_CORR = 80;
 const corrZ = k => 144 - 32 * k;
-const GF_LANES = 11, NW_LANES = 17, F4_LANES = 28; const laneX = k => k >= F4_LANES ? 6000 : k >= NW_LANES ? 4000 : k >= GF_LANES ? 2000 : 0; const laneZ = k => k >= F4_LANES ? corrZ(k - F4_LANES) : k >= NW_LANES ? corrZ(k - NW_LANES) : k >= GF_LANES ? 192 - 32 * (k - GF_LANES) : corrZ(k);
+const GF_LANES = 11, NW_LANES = 17, F4_LANES = 28, F5_LANES = 39; const laneX = k => k >= F5_LANES ? 8000 : k >= F4_LANES ? 6000 : k >= NW_LANES ? 4000 : k >= GF_LANES ? 2000 : 0; const laneZ = k => k >= F5_LANES ? corrZ(k - F5_LANES) : k >= F4_LANES ? corrZ(k - F4_LANES) : k >= NW_LANES ? corrZ(k - NW_LANES) : k >= GF_LANES ? 192 - 32 * (k - GF_LANES) : corrZ(k);
 const AISLES = [-114, -38, 38, 114];
 let STORES = [], REAL = 0, LANES = 1, SPECIALS = [];
 const signMeshes = [];
@@ -979,7 +979,7 @@ function buildProducts() {
   }
 }
 function updateProductLOD() {
-  const p = camera.position, inMall = ((p.x > -260 && p.x < 260) || (p.x > 1740 && p.x < 2260) || (p.x > 3740 && p.x < 4260) || (p.x > 5740 && p.x < 6260)) && p.z > -260 && p.z < 270 && p.y < 90;
+  const p = camera.position, inMall = ((p.x > -260 && p.x < 260) || (p.x > 1740 && p.x < 2260) || (p.x > 3740 && p.x < 4260) || (p.x > 5740 && p.x < 6260) || (p.x > 7740 && p.x < 8260)) && p.z > -260 && p.z < 270 && p.y < 90;
   for (const pm of productMeshes) { const v = inMall && Math.abs(p.x - pm.lx) < 300 && Math.abs(p.z - pm.zc) < 110; for (const m of pm.group) m.visible = v; }
 }
 const SW = 256, SH = 64, AC = 8, AR = 16, PER = AC * AR;
@@ -1249,6 +1249,17 @@ const GIFTS = [
   { u: "rizwana_attariya_", t: 'shop', k: "big fashion boutique", e: '👗', n: "Rizwana's Fashion Boutique", x: -435, z: 435, px: -435, pz: 450, face: 1, r9: 1, prop: 'lipstick', col: '#f3e5f5', acc: '#8e24aa', said: "Didi please suno meri baat, Rizwana's fashion boutique ki badi building please bana dijiye ❤️", asked: 1, street: 1, h: 26 },
   { u: "komal_kumari3474", t: 'shop', k: "big building", e: '🏢', n: "Komal Ki Badi Building", x: -412, z: 435, px: -412, pz: 450, face: 1, r9: 1, prop: 'teddy', col: '#e1f5fe', acc: '#0288d1', said: "Didi meri ek Badi Si building please please please 👏😢", asked: 1, street: 1, h: 26 },
   { u: "vaishuumundra_", t: 'shop', k: "sabse badi building", e: '🏙️', n: "Vaishu Ki Sabse Badi Building", x: -389, z: 435, px: -389, pz: 450, face: 1, r9: 1, prop: 'house', col: '#fff9c4', acc: '#ff7043', said: "Mall ke bahar Sabse Badi building", asked: 1, street: 1, h: 30 },
+  { u: "lalbahadursonilb", t: 'shop', k: "BTS mall", e: '💜', n: "Samriddhi Kawaii BTS Mall", x: -366, z: 435, px: -366, pz: 450, face: 1, r9: 1, prop: 'teddy', col: '#ede7f6', acc: '#7e57c2', said: "Samriddhi kawaii bts mall lekin mall ke bahar sabse bada please please", asked: 1, street: 1, h: 30 },
+  { u: "baby_____667788", t: 'shop', k: "international school", e: '🏫', n: "Baby International School", x: -343, z: 435, px: -343, pz: 450, face: 1, r9: 1, prop: 'house', col: '#fff9c4', acc: '#ff7043', said: "Kawaii mall ke bahar ek bahut bada baby international school plzz", asked: 1, street: 1, h: 28 },
+  { u: "sharbat_me_pani_honey_tufaani", t: 'shop', k: "5-floor school", e: '🎒', n: "Kawaii Kingdom International School", x: -320, z: 435, px: -320, pz: 450, face: 1, r9: 1, prop: 'house', col: '#e1f5fe', acc: '#1e88e5', said: "Didi didi plz ek 5 floors ka school bana dijiye, kawaii kingdom international school plz plz plz", asked: 1, street: 1, h: 32 },
+  { u: "asfa_mariyam2026", t: 'shop', k: "5-floor fashion building", e: '👗', n: "Asfa's 5-Floor Fashion Building", x: -297, z: 435, px: -297, pz: 450, face: 1, r9: 1, prop: 'polish', col: '#fce4ec', acc: '#d81b60', said: "A building of 5 floors all in one: Asfa's nail extensions shop, Asfa's the great fashion designing shop, Asfa's royal footwear, Royal's jewellery, Royal bangles store", asked: 1, street: 1, h: 32 },
+  { u: "dear_radhaaa", t: 'shop', k: "dance building", e: '💃', n: "Varsha's Dance Building", x: -274, z: 435, px: -274, pz: 450, face: 1, r9: 1, prop: 'house', col: '#f3e5f5', acc: '#8e24aa', said: "Dance dance building my name is Varsha", asked: 1, street: 1, h: 26 },
+  // 🛍️ Followers' Street row 10 (Dec 27): south edge of the block of Disha's Dream Restaurant, on both sides of it, fronts facing the road (z 480)
+  { u: "qalbi._madinah", t: 'shop', k: "sabse badi school", e: '🏫', n: "Afifa's Sabse Badi School", x: -218, z: 435, px: -218, pz: 450, face: 1, r10: 1, prop: 'house', col: '#fff8e1', acc: '#43a047', said: "Afifa's Sabse Badi School aur cafe sabse bada aur mall ke bahar donon alag-alag", asked: 1, street: 1, h: 30 },
+  { u: "qalbi._madinah", t: 'shop', k: "sabse bada cafe", e: '☕', n: "Afifa's Sabse Bada Cafe", x: -195, z: 435, px: -195, pz: 450, face: 1, r10: 1, prop: 'cup', col: '#efebe9', acc: '#8d6e63', said: "Afifa's Sabse Badi School aur cafe sabse bada aur mall ke bahar donon alag-alag", asked: 1, street: 1, h: 28 },
+  { u: "huda23106", t: 'shop', k: "metro station", e: '🚇', n: "Huda Ki Metro Station", x: -172, z: 435, px: -172, pz: 450, face: 1, r10: 1, prop: 'phone', col: '#e3f2fd', acc: '#1565c0', said: "huda ki metro station", asked: 1, street: 1 },
+  { u: "bareen2090", t: 'shop', k: "flower bouquets shop", e: '💐', n: "Bareen's Flower Bouquets", x: -72, z: 435, px: -72, pz: 450, face: 1, r10: 1, prop: 'teddy', col: '#f8bbd0', acc: '#ec407a', said: "Bareen's flower bouquets shop 💐💐 (mall sa Bahar) please please", asked: 1, street: 1 },
+  { u: "sakhaledhananjay", t: 'shop', k: "pooja articles shop", e: '🪔', n: "लालबागचा राजा प्रसन्न", x: -49, z: 435, px: -49, pz: 450, face: 1, r10: 1, prop: 'house', col: '#fff3e0', acc: '#ef6c00', said: "Pooja articles shop having name लालबागचा राजा प्रसन्न pls, it should be on the road not in the mall", asked: 1, street: 1 },
   // 🐾 right beside the mall, its south-west corner (mirror of Disha's), as asked — NOT on the street
   { u: "sayyedshairis", t: 'shop', k: "animal clinic", e: '🐾', n: "Shairs Animal Clinic", x: -219.5, z: 214, px: -219.5, pz: 229, face: 1, prop: 'house', col: '#e0f2f1', acc: '#00897b', said: "Mall ke baju animal doctor clinic ka naam Shairs please please please", asked: 1, w: 16, h: 15 },
   // 💅 right beside the mall (its south-east corner), a bit taller than the Followers' Street shops, as she asked — NOT on the street
@@ -1364,7 +1375,7 @@ function buildGifts() {
     }
     if (!g.built) place(g.e + ' ' + g.n + ' (@' + g.u + ')', g.px, g.pz, g.x, g.z);
   }
-  { const st = GIFTS.filter(g => g.street), r1 = st.filter(g => !g.face), r2 = st.filter(g => g.face && !g.r3 && !g.r4 && !g.r5 && !g.r6 && !g.r7 && !g.r8 && !g.r9), r3 = st.filter(g => g.r3), r4 = st.filter(g => g.r4), r5 = st.filter(g => g.r5), r6 = st.filter(g => g.r6), r7 = st.filter(g => g.r7), r8 = st.filter(g => g.r8), r9 = st.filter(g => g.r9); if (r1.length) place('🛍️ Followers’ Street (' + st.length + ' shops)', (r1[0].x + r1[r1.length - 1].x) / 2, 492, (r1[0].x + r1[r1.length - 1].x) / 2, 506); if (r2.length) place('🛍️ Followers’ Street • row 2 (' + r2.length + ' shops)', (r2[0].x + r2[r2.length - 1].x) / 2, 692, (r2[0].x + r2[r2.length - 1].x) / 2, 675); if (r3.length) place('🛍️ Followers’ Street • row 3 (' + r3.length + ' shops)', (r3[0].x + r3[r3.length - 1].x) / 2, 692, (r3[0].x + r3[r3.length - 1].x) / 2, 675); if (r4.length) place('🛍️ Followers’ Street • row 4 (' + r4.length + ' shops)', (r4[0].x + r4[r4.length - 1].x) / 2, 692, (r4[0].x + r4[r4.length - 1].x) / 2, 675); if (r5.length) place('🛍️ Followers’ Street • row 5 (' + r5.length + ' shops)', (r5[0].x + r5[r5.length - 1].x) / 2, 692, (r5[0].x + r5[r5.length - 1].x) / 2, 675); if (r6.length) place('🛍️ Followers’ Street • row 6 (' + r6.length + ' shops)', (r6[0].x + r6[r6.length - 1].x) / 2, 692, (r6[0].x + r6[r6.length - 1].x) / 2, 675); if (r7.length) place('🛍️ Followers’ Street • row 7 (' + r7.length + ' shops)', (r7[0].x + r7[r7.length - 1].x) / 2, 452, (r7[0].x + r7[r7.length - 1].x) / 2, 435); if (r8.length) place('🛍️ Followers’ Street • row 8 (' + r8.length + ' shops)', (r8[0].x + r8[r8.length - 1].x) / 2, 452, (r8[0].x + r8[r8.length - 1].x) / 2, 435); if (r9.length) place('🛍️ Followers’ Street • row 9 (' + r9.length + ' shops)', (r9[0].x + r9[r9.length - 1].x) / 2, 452, (r9[0].x + r9[r9.length - 1].x) / 2, 435); }
+  { const st = GIFTS.filter(g => g.street), r1 = st.filter(g => !g.face), r2 = st.filter(g => g.face && !g.r3 && !g.r4 && !g.r5 && !g.r6 && !g.r7 && !g.r8 && !g.r9 && !g.r10), r3 = st.filter(g => g.r3), r4 = st.filter(g => g.r4), r5 = st.filter(g => g.r5), r6 = st.filter(g => g.r6), r7 = st.filter(g => g.r7), r8 = st.filter(g => g.r8), r9 = st.filter(g => g.r9), r10 = st.filter(g => g.r10); if (r1.length) place('🛍️ Followers’ Street (' + st.length + ' shops)', (r1[0].x + r1[r1.length - 1].x) / 2, 492, (r1[0].x + r1[r1.length - 1].x) / 2, 506); if (r2.length) place('🛍️ Followers’ Street • row 2 (' + r2.length + ' shops)', (r2[0].x + r2[r2.length - 1].x) / 2, 692, (r2[0].x + r2[r2.length - 1].x) / 2, 675); if (r3.length) place('🛍️ Followers’ Street • row 3 (' + r3.length + ' shops)', (r3[0].x + r3[r3.length - 1].x) / 2, 692, (r3[0].x + r3[r3.length - 1].x) / 2, 675); if (r4.length) place('🛍️ Followers’ Street • row 4 (' + r4.length + ' shops)', (r4[0].x + r4[r4.length - 1].x) / 2, 692, (r4[0].x + r4[r4.length - 1].x) / 2, 675); if (r5.length) place('🛍️ Followers’ Street • row 5 (' + r5.length + ' shops)', (r5[0].x + r5[r5.length - 1].x) / 2, 692, (r5[0].x + r5[r5.length - 1].x) / 2, 675); if (r6.length) place('🛍️ Followers’ Street • row 6 (' + r6.length + ' shops)', (r6[0].x + r6[r6.length - 1].x) / 2, 692, (r6[0].x + r6[r6.length - 1].x) / 2, 675); if (r7.length) place('🛍️ Followers’ Street • row 7 (' + r7.length + ' shops)', (r7[0].x + r7[r7.length - 1].x) / 2, 452, (r7[0].x + r7[r7.length - 1].x) / 2, 435); if (r8.length) place('🛍️ Followers’ Street • row 8 (' + r8.length + ' shops)', (r8[0].x + r8[r8.length - 1].x) / 2, 452, (r8[0].x + r8[r8.length - 1].x) / 2, 435); if (r9.length) place('🛍️ Followers’ Street • row 9 (' + r9.length + ' shops)', (r9[0].x + r9[r9.length - 1].x) / 2, 452, (r9[0].x + r9[r9.length - 1].x) / 2, 435); if (r10.length) place('🛍️ Followers’ Street • row 10 (' + r10.length + ' shops)', (r10[0].x + r10[r10.length - 1].x) / 2, 452, (r10[0].x + r10[r10.length - 1].x) / 2, 435); }
 }
 function goGift(g) { closeSheets(); teleport(g.px, g.pz, g.x, g.z); setTimeout(() => openGift(g), 300); }
 let giftSeen = null;
@@ -2070,8 +2081,10 @@ function updateCtx() {
   if (TWR.on) return towerCtx(P);
   if (!player.drive && !player.home && Math.hypot(P.x - TWR.door.x, P.z - (TWR.door.z + 3)) < 8) return setCtx('🏢 Enter Pinky Heights • 200 rooms', enterTower);
   if (player.floor2 && Math.hypot(P.x - DOWN.x, P.z - DOWN.z) < 6) return setCtx('⬇️ Ground floor', goGround);
-  if (Math.hypot(P.x - 4000, P.z - 196) < 6 || Math.hypot(P.x - 6000, P.z - 196) < 6) return setCtx('⬇️ Ground floor', goGround);
+  if (Math.hypot(P.x - 4000, P.z - 196) < 6 || Math.hypot(P.x - 6000, P.z - 196) < 6 || Math.hypot(P.x - 8000, P.z - 196) < 6) return setCtx('⬇️ Ground floor', goGround);
   if (LANES > F4_LANES && Math.hypot(P.x - 4040, P.z - 196) < 6) return setCtx('⬆️ 4th floor • Lane ' + (F4_LANES + 1) + '-' + LANES, () => fadeTo('⬆️ 4th floor…', () => teleport(6000, 186, 6000, 150)));
+  if (LANES > F5_LANES && Math.hypot(P.x - 5960, P.z - 196) < 6) return setCtx('⬆️ 5th floor • Lane ' + (F5_LANES + 1) + '-' + LANES, () => fadeTo('⬆️ 5th floor…', () => teleport(8000, 186, 8000, 150)));
+  if (Math.hypot(P.x - 8040, P.z - 196) < 6) return setCtx('⬇️ 4th floor', () => fadeTo('⬇️ 4th floor…', () => teleport(6000, 186, 6000, 150)));
   if (Math.hypot(P.x - 6040, P.z - 196) < 6) return setCtx('⬇️ 3rd floor', () => fadeTo('⬇️ 3rd floor…', () => teleport(4000, 186, 4000, 150)));
   giftNear(P);
   if (!player.drive && inRect(P, CINE)) return setCtx('🎬 Watch a movie • 80🪙', () => { if (pay(80)) { sfx('buy'); startMovie(); } });
@@ -3055,8 +3068,18 @@ function buildSecondFloor() {
     mallB.box(0, 0.05, 5, 414, 0.1, 424, '#f3f0ff');
     for (const [x, z, w, d] of [[0, -207, 418, 4], [0, 217, 418, 4], [-207, 5, 4, 428], [207, 5, 4, 428]]) solid(x, 6.5, z, w, 13, d, '#c9a7ff', mallB);
     mallB.box(0, 0.12, 196, 8, 0.1, 8, '#ffe066'); mallB.box(40, 0.12, 196, 8, 0.1, 8, '#7ee0ff');
-    label(['🛍️ KAWAII MALL • 4th floor', 'Lane ' + (F4_LANES + 1) + '-' + LANES + ' • newest stores 🆕'], 0, 10.5, 212, 40, 6, '-z', '#7e57c2', '#fff');
+    label(['🛍️ KAWAII MALL • 4th floor', 'Lane ' + (F4_LANES + 1) + '-' + Math.min(LANES, F5_LANES) + (LANES > F5_LANES ? '' : ' • newest stores 🆕')], 0, 10.5, 212, 40, 6, '-z', '#7e57c2', '#fff');
     label(['⬇️ Ground floor', 'yellow square'], 0, 5, 214.5, 14, 3.4, '-z', '#ff4fa3', '#fff'); label(['⬇️ 3rd floor', 'blue square'], 40, 5, 214.5, 14, 3.4, '-z', '#1565c0', '#fff');
+    if (LANES > F5_LANES) { mallB.box(-40, 0.12, 196, 8, 0.1, 8, '#b9f6ca'); label(['⬆️ 5th floor', 'green square • newest stores 🆕'], -40, 5, 214.5, 14, 3.4, '-z', '#2e7d32', '#fff'); }
+    BOFFX = S4X;
+  }
+  if (LANES > F5_LANES) { // 5th floor: Lane 40+
+    BOFFX = 8000;
+    mallB.box(0, 0.05, 5, 414, 0.1, 424, '#effff6');
+    for (const [x, z, w, d] of [[0, -207, 418, 4], [0, 217, 418, 4], [-207, 5, 4, 428], [207, 5, 4, 428]]) solid(x, 6.5, z, w, 13, d, '#9be7c4', mallB);
+    mallB.box(0, 0.12, 196, 8, 0.1, 8, '#ffe066'); mallB.box(40, 0.12, 196, 8, 0.1, 8, '#7ee0ff');
+    label(['🛍️ KAWAII MALL • 5th floor', 'Lane ' + (F5_LANES + 1) + '-' + LANES + ' • newest stores 🆕'], 0, 10.5, 212, 40, 6, '-z', '#2e7d32', '#fff');
+    label(['⬇️ Ground floor', 'yellow square'], 0, 5, 214.5, 14, 3.4, '-z', '#ff4fa3', '#fff'); label(['⬇️ 4th floor', 'blue square'], 40, 5, 214.5, 14, 3.4, '-z', '#1565c0', '#fff');
     BOFFX = S4X;
   }
   BOFFX = 0; [CINE, KIDS, TRAMP, LIFT].forEach(o => shift(o, S4X));
@@ -3618,7 +3641,7 @@ function whereAmI(p) {
   if (player.home) return player.home === 'villa' ? '📍 🏡 My villa' : '📍 🏠 My home';
   if (ROOF.on) return '📍 🌇 Rooftop Garden';
   if (inRect(p, CINE)) return '📍 🎬 ' + CONFIG.mallName + ' Cinema'; if (inRect(p, KIDS)) return '📍 🧸 Kids Play Area';
-  if (player.floor2) return '📍 ' + CONFIG.mallName + (p.x > 5500 ? ' • 4th floor' : p.x > 3500 ? ' • 3rd floor' : ' • 2nd floor');
+  if (player.floor2) return '📍 ' + CONFIG.mallName + (p.x > 7500 ? ' • 5th floor' : p.x > 5500 ? ' • 4th floor' : p.x > 3500 ? ' • 3rd floor' : ' • 2nd floor');
   if (p.x > MALL.x0 && p.x < MALL.x1 && p.z > MALL.z0 && p.z < MALL.z1) { if (p.z > 160) return '📍 ' + CONFIG.mallName + ' • Atrium'; const k = Math.round((144 - p.z) / 32) + 1; return k > LANES ? '📍 ' + CONFIG.mallName : '📍 ' + CONFIG.mallName + ' • Lane ' + Math.max(1, k); }
   let best = null, bd = 1e9; for (const pl of PLACES) { const d = Math.hypot(pl.tx - p.x, pl.tz - p.z); if (d < bd) { bd = d; best = pl; } }
   if (bd < 45) visit(best);
@@ -4300,7 +4323,7 @@ function playerLost() {
   const p = player.pos; if (!isFinite(p.x) || !isFinite(p.z) || !isFinite(p.y)) return true;
   if (player.home || player.boat || player.bus || SLIDE.on || ROOF.on) return false;
   if (TWR.on) return !(Math.abs(p.x - TWR.X) < 160 && Math.abs(p.z - TWR.Z) < 40);
-  if (player.floor2) return ![2000, 4000, 6000].some(F => Math.abs(p.x - F) <= 214 && p.z >= -214 && p.z <= 222);
+  if (player.floor2) return ![2000, 4000, 6000, 8000].some(F => Math.abs(p.x - F) <= 214 && p.z >= -214 && p.z <= 222);
   return Math.abs(p.x) > 790 || Math.abs(p.z) > 790;
 }
 setInterval(() => { try { if (player.mesh && !player.drive && playerLost()) { player.vy = 0; rescuePlayer('😅 You got lost — brought you back to the mall'); } } catch (e) { } }, 1500);
