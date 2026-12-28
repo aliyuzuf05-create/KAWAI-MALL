@@ -264,5 +264,24 @@
   "acc": "#0288d1",
   "asked": 1,
   "street": 1
+ },
+ {
+  "u": "liza_.nabeel",
+  "e": "🎡",
+  "n": "Liza's Amusement Park",
+  "said": "Liza's amusement park",
+  "ml": "ലിസയുടെ അമ്യൂസ്മെന്റ് പാർക്ക്",
+  "t": "shop",
+  "k": "amusement park",
+  "x": -149,
+  "z": 675,
+  "px": -149,
+  "pz": 690,
+  "face": 1,
+  "prop": "teddy",
+  "col": "#f3e5f5",
+  "acc": "#ff4fa3",
+  "asked": 1,
+  "street": 1
  }
 ]
