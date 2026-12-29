@@ -14,3 +14,10 @@ The MP4 is already public on our own site, so no vidIQ upload is needed. Instagr
 4. At 16:00 IST: INSTAGRAM_POST_IG_USER_MEDIA_PUBLISH with ig_user_id, creation_id, max_wait_seconds 120.
 5. After an error or unclear answer list the reels again first. Only if today's reel is NOT there: try once more, then use the old vidIQ step of the task ONCE as the backup. If Instagram reports a block, spam or action limit: stop, use no backup, tell Ali.
 6. Read back with INSTAGRAM_GET_IG_MEDIA (permalink, caption, is_ai_generated). Tell Ali: posted with Composio or with the vidIQ backup, the link, AI label on or not.
+
+## REEL COVER (Ali, 29 December 2026: a designed cover on every reel, set automatically)
+- Make a real cover for the daily reel yourself, besides the ChatGPT cover prompt (keep sending that): 1080x1920 JPG under 900 KB, the best game still of the hook store (sign readable), one big Hinglish hook title of at most 5 words, at most one small badge. Same rules as the prompt: nothing about coins or the race, no other text.
+- The profile grid cuts it to 3:4: all text and the store sign inside x 60-1020, y 240-1680. Crop y 240-1680 and LOOK at it, also about 180 px wide. Fix it if anything is cut or unreadable.
+- Commit it with the MP4 as reels/<YYYY-MM-DD>-cover.jpg (same clean-up as the MP4s) and confirm https://kawaiimallcity.com/reels/<YYYY-MM-DD>-cover.jpg loads (200, image/jpeg).
+- In INSTAGRAM_POST_IG_USER_MEDIA add cover_url = that address. If the container gives ERROR, make the one new container WITHOUT cover_url. A cover problem never delays the 4 PM post. Never delete or repost a reel for its cover.
+- Tell Ali whether the cover was used.
