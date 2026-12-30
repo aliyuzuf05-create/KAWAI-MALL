@@ -283,5 +283,24 @@
   "acc": "#ff4fa3",
   "asked": 1,
   "street": 1
+ },
+ {
+  "u": "_fxthii_zz",
+  "e": "🏫",
+  "n": "Fathi's School",
+  "said": "Enik oru school vennem plz",
+  "ml": "ഫാത്തിയുടെ സ്കൂൾ",
+  "t": "shop",
+  "k": "school",
+  "x": -126,
+  "z": 675,
+  "px": -126,
+  "pz": 690,
+  "face": 1,
+  "prop": "house",
+  "col": "#fff9c4",
+  "acc": "#1e88e5",
+  "asked": 1,
+  "street": 1
  }
 ]
